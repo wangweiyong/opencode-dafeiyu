@@ -1,0 +1,10 @@
+{
+  "extends": "@tsconfig/bun/tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun"],
+    "noEmit": true,
+    "noUncheckedIndexedAccess": false,
+    "paths": { "effect": ["../../plugin/node_modules/effect/dist/index"] }
+  },
+  "include": ["*.ts", "test/**/*.ts"]
+}
