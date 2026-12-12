@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect"
+import { Permissions } from "./preflight"
 
 const Evidence = Schema.Struct({
   ref: Schema.String,
@@ -33,6 +34,7 @@ export const Task = Schema.Struct({
   next: Schema.String,
   evidence: Schema.Array(Evidence),
   instructions: Schema.Array(Schema.String),
+  permissions: Schema.optional(Permissions),
   updates: Schema.Array(Schema.String),
   constraints: Schema.String,
   latest: Schema.String,
@@ -104,6 +106,7 @@ export function handoff(task: Task) {
     `Objective: ${task.objective}`,
     "Sessions: " + task.sessions.join(", "),
     ...task.instructions.map((text) => `User instruction: ${text}`),
+    ...(task.permissions?.scopes.map((p) => `Preflight checked: ${p.action} ${p.resource}`) ?? []),
     task.constraints && `Constraints: ${task.constraints}`,
     ...task.updates.map((text) => `Recent user update: ${text}`),
     ...task.checks.map(({ criterion, proof }, i) =>

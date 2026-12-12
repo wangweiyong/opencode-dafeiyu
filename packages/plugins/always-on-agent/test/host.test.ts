@@ -1,7 +1,7 @@
 import { expect } from "bun:test"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { Effect, Layer, Option, Schema, Stream } from "effect"
+import { Effect, Exit, Fiber, Layer, Option, Schema, Stream } from "effect"
 import { ChatCompletions } from "../../../ai/src/apis"
 import { TestLLM } from "../../../ai/src/testing"
 import { languageModel } from "../../../ai/test/lib/model"
@@ -17,6 +17,7 @@ import { Generate } from "../../../core/src/generate"
 import { KV } from "../../../core/src/kv"
 import { LocationServiceMap } from "../../../core/src/location-service-map"
 import { Model } from "../../../core/src/model"
+import { Permission } from "../../../core/src/permission"
 import { PluginHost } from "../../../core/src/plugin/host"
 import { Provider } from "../../../core/src/provider"
 import { Watcher } from "../../../core/src/filesystem/watcher"
@@ -68,6 +69,10 @@ const it = testEffect(
         Layer.succeed(Generate.Service, {
           text: ({ prompt }) =>
             Effect.sync(() => {
+              if (prompt.startsWith("Plan the permissions")) {
+                if (prompt.includes('"objective":"Invalid plan"')) return "{}"
+                return JSON.stringify({ scopes: [{ action: "read", resource: "receipt.txt" }], missing: [] })
+              }
               const input = Schema.decodeUnknownSync(
                 Schema.fromJsonString(Schema.Struct({ evidence: Task.fields.evidence })),
               )(prompt.split("\n").at(-1))
@@ -257,6 +262,137 @@ function waitForCommand(locations: LocationServiceMap.Interface, location: { dir
     yield* eventually(commands.get("task"), (command) => command !== undefined)
   }).pipe(Effect.provide(locations.get(location)))
 }
+
+it.live("checks exact task permissions in the host before kickoff and honors a denial on handoff", () =>
+  Effect.gen(function* () {
+    const tmp = yield* tmpdirScoped()
+    const location = { directory: AbsolutePath.make(tmp.path) }
+    yield* Effect.promise(() =>
+      Bun.write(
+        path.join(tmp.path, "opencode.json"),
+        JSON.stringify({ plugins: [pathToFileURL(path.resolve(import.meta.dir, "..")).href] }),
+      ),
+    )
+    const sessions = yield* Session.Service
+    const locations = yield* LocationServiceMap.Service
+    const model = Model.Ref.make({ providerID: Provider.ID.make("test"), id: Model.ID.make("tracker") })
+    const session = yield* sessions.create({
+      location,
+      model,
+      agent: Agent.ID.make("build"),
+      permissions: [
+        { action: "read", resource: "*", effect: "ask" },
+        { action: "mcp_calendar.create_event", resource: "*", effect: "ask" },
+      ],
+    })
+    const denied = yield* sessions.create({
+      location,
+      model,
+      agent: Agent.ID.make("build"),
+      permissions: [{ action: "read", resource: "receipt.txt", effect: "deny" }],
+    })
+    const permission = yield* Permission.Service.pipe(Effect.provide(locations.get(location)))
+    const storage = PluginHost.storage(yield* KV.Service, "always-on-agent")
+    const states = storage
+      .scan({ prefix: "v1/" })
+      .pipe(Effect.map((p) => p.entries.map((e) => Schema.decodeUnknownSync(Task)(e.value))))
+    const run = (text: string) => sessions.command({ sessionID: session.id, command: "task", text })
+    const modelServer = yield* TestLLM.Test
+    let calls = 0
+    yield* modelServer.serve((request) => {
+      calls++
+      return JSON.stringify(request.messages.at(-1)).includes("reviewer for the session's goal")
+        ? TestLLM.text('{"verdict":"done","reason":"No more work"}', "review")
+        : TestLLM.text("Finished", "work")
+    })
+    yield* waitForCommand(locations, location)
+    expect(Exit.isFailure(yield* Effect.exit(run("start Invalid plan | Receipt exists")))).toBe(true)
+    expect(Exit.isFailure(yield* Effect.exit(run("start Verify | Receipt exists | permit: read *")))).toBe(true)
+    const rejected = yield* run("start Verify | Receipt exists").pipe(Effect.exit, Effect.forkChild)
+    const pending = permission.forSession(session.id)
+    const [first] = yield* eventually(pending, (rows) => rows.length > 0)
+    expect(first.resources).toEqual(["receipt.txt"])
+    expect(first.save).toEqual(["receipt.txt"])
+    expect(first.metadata?.kind).toBe("preflight")
+    expect(calls).toBe(0)
+    yield* permission.reply({ requestID: first.id, reply: "reject" })
+    expect(Exit.isFailure(yield* Fiber.join(rejected))).toBe(true)
+    expect(yield* states).toEqual([])
+
+    const once = yield* run("start Verify | Receipt exists | permit: mcp_calendar.create_event team").pipe(
+      Effect.exit,
+      Effect.forkChild,
+    )
+    const [custom] = yield* eventually(pending, (rows) => rows.length > 0)
+    expect(custom.save).toBeUndefined()
+    yield* permission.reply({ requestID: custom.id, reply: "once" })
+    expect(Exit.isFailure(yield* Fiber.join(once))).toBe(true)
+    expect(yield* states).toEqual([])
+    expect(calls).toBe(0)
+
+    const permitted = yield* run("start Verify | Receipt exists | manual: operator | permit: read receipt.txt").pipe(
+      Effect.forkChild,
+    )
+    const [second] = yield* eventually(pending, (rows) => rows.length > 0)
+    yield* permission.reply({ requestID: second.id, reply: "always" })
+    yield* Fiber.join(permitted)
+    yield* sessions.wait(session.id)
+    const [task] = yield* eventually(states, (rows) => rows.some((r) => r.phase === "unverified"))
+    expect(task.permissions).toEqual({ mode: "declared", scopes: [{ action: "read", resource: "receipt.txt" }] })
+    expect(yield* permission.allows({ sessionID: session.id, action: "read", resources: ["receipt.txt"] })).toBe(true)
+    expect(yield* permission.allows({ sessionID: session.id, action: "read", resources: ["other.txt"] })).toBe(false)
+    const before = calls
+    const handoff = yield* Effect.exit(
+      sessions.command({ sessionID: denied.id, command: "task", text: "resume " + task.id }),
+    )
+    expect(Exit.isFailure(handoff)).toBe(true)
+    expect(calls).toBe(before)
+    expect((yield* states)[0].owner).toBe(session.id)
+
+    yield* sessions.command({ sessionID: denied.id, command: "task", text: "resume " + task.id + " | permit: runtime" })
+    yield* sessions.wait(denied.id)
+    expect((yield* states)[0].owner).toBe(denied.id)
+    expect(yield* permission.allows({ sessionID: denied.id, action: "read", resources: ["receipt.txt"] })).toBe(false)
+  }),
+)
+
+it.live("a local WeCom choice overrides project config, survives a reload and is independent of other projects", () =>
+  Effect.gen(function* () {
+    const sessions = yield* Session.Service
+    const locations = yield* LocationServiceMap.Service
+    const tmp = yield* tmpdirScoped()
+    const other = yield* tmpdirScoped()
+    const model = Model.Ref.make({ providerID: Provider.ID.make("test"), id: Model.ID.make("tracker") })
+    const project = (directory: string) =>
+      Effect.gen(function* () {
+        const location = { directory: AbsolutePath.make(directory) }
+        yield* Effect.promise(() =>
+          Bun.write(
+            path.join(directory, "opencode.json"),
+            JSON.stringify({
+              plugins: [{ package: pathToFileURL(path.resolve(import.meta.dir, "..")).href, options: { wecom: true } }],
+            }),
+          ),
+        )
+        const session = yield* sessions.create({ location, agent: Agent.ID.make("build"), model })
+        yield* waitForCommand(locations, location)
+        const command = (text: string) => sessions.command({ sessionID: session.id, command: "wecom", text })
+        const status = command("status").pipe(Effect.flip, Effect.map(String))
+        return { command, status, location }
+      })
+    const first = yield* project(tmp.path)
+    const second = yield* project(other.path)
+    expect(yield* first.status).toContain("已启用")
+    yield* first.command("off")
+    expect(yield* first.status).toContain("已关闭")
+    yield* locations.invalidate(first.location)
+    yield* waitForCommand(locations, first.location)
+    expect(yield* first.status).toContain("已关闭")
+    expect(yield* second.status).toContain("已启用")
+    yield* first.command("on")
+    expect(yield* first.status).toMatch(/已启用。Webhook 地址(已配置|待配置)。/)
+  }),
+)
 
 testEffect(PluginTestLayer).live(
   "recovers an overdue question, drops the answered one and records the client acknowledgement",
