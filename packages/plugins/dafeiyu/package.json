@@ -1,0 +1,33 @@
+{
+  "name": "@opencode/plugin-dafeiyu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dafeiyu desktop companion and guided learning reader for OpenCode",
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "dist/gui-experimental.cjs",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "bun --bun vite build",
+    "test": "bun test",
+    "typecheck": "bun check --no-script",
+    "typecheck:tsc": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "workspace:*",
+    "@types/node": "catalog:",
+    "@typescript/native": "npm:typescript@7.1.0-beta",
+    "electron": "44.9.1",
+    "jsonc-parser": "3.3.1",
+    "vite": "catalog:",
+    "vite-plugin-solid": "catalog:"
+  }
+}

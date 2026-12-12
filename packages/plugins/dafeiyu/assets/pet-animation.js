@@ -1,6 +1,8 @@
+const napDelay = 45_000
+
 // Each pair is a column in the atlas and the time that drawing stays on screen.
 const clips = {
-  idle: { row: 0, still: 0, frames: [[0, 2700], [1, 90], [2, 115], [1, 85], [3, 1510]], repeats: 10 },
+  idle: { row: 0, still: 0, frames: [[0, 2700], [1, 90], [2, 115], [1, 85], [3, 1510]] },
   nap: { row: 1, still: 2, frames: [[0, 450], [1, 500], [2, 2500], [3, 2300], [2, 1800], [1, 380]] },
   greet: { row: 2, still: 0, frames: [[0, 100], [1, 140], [2, 420], [3, 220]], repeats: 1 },
   working: { row: 3, still: 0, frames: [[0, 920], [1, 440], [2, 820], [3, 640], [2, 270]] },
@@ -15,14 +17,18 @@ export function transitionPet(state, event) {
     return state.type === "turning" ? { type: "playing", pose: state.pose, clip: state.next } : state
   }
   if (event.type === "status" && event.pose === state.pose) return state
-  if (event.type === "greet" && state.pose !== "idle") return state
+  if (["greet", "sleep", "wake"].includes(event.type) && state.pose !== "idle") return state
+  const destination = state.type === "turning" ? state.next : state.clip
+  if (event.type === "wake" && destination !== "nap") return state
   if (event.type === "end" && (state.type !== "playing" || event.clip !== state.clip)) return state
 
   const pose = event.type === "status" ? event.pose : state.pose
   const clip = event.type === "greet" ? "greet"
-    : event.type === "end" ? ({ idle: "nap", greet: "idle" })[state.clip]
+    : event.type === "sleep" ? "nap"
+    : event.type === "wake" ? "idle"
+    : event.type === "end" ? (state.clip === "greet" ? "idle" : undefined)
     : pose
-  if (!clip || (state.type === "turning" ? state.next : state.clip) === clip) return state
+  if (!clip || destination === clip) return state
   if (event.still || clip === state.clip || pose === "approval" || pose === "error") {
     return { type: "playing", pose, clip }
   }
@@ -33,22 +39,44 @@ function position(row, column) {
   return `${(column * 100) / 3}% ${(row * 100) / 7}%`
 }
 
-export function animatePet(sprite, signal) {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+export function animatePet(sprite, signal, motion) {
+  const reduced = motion === "full" ? undefined : matchMedia("(prefers-reduced-motion: reduce)")
   let state = { type: "playing", pose: "idle", clip: "idle" }
   let frames
   let movement
   let tapAnimation
+  let napTimer
+  let greetTimer
+  let sleepAt = performance.now() + napDelay
+
+  function scheduleNap() {
+    clearTimeout(napTimer)
+    if (document.hidden || state.pose !== "idle") return
+    const remaining = sleepAt - performance.now()
+    if (remaining <= 0) dispatch({ type: "sleep" })
+    else napTimer = setTimeout(scheduleNap, Math.ceil(remaining))
+  }
+
+  function interact() {
+    sleepAt = performance.now() + napDelay
+    dispatch({ type: "wake" })
+    scheduleNap()
+  }
 
   function play() {
+    clearTimeout(greetTimer)
     frames?.cancel()
     frames = undefined
     const name = state.clip
     const clip = clips[name]
     sprite.style.backgroundPosition = position(clip.row, clip.still)
-    if (reduced.matches || document.hidden) return
+    if (document.hidden) return
 
     const duration = clip.frames.reduce((sum, frame) => sum + frame[1], 0)
+    if (reduced?.matches) {
+      if (name === "greet") greetTimer = setTimeout(() => dispatch({ type: "end", clip: name }), duration)
+      return
+    }
     let elapsed = 0
     const keys = clip.frames.map(([column, hold]) => {
       const offset = elapsed / duration
@@ -64,7 +92,7 @@ export function animatePet(sprite, signal) {
   }
 
   function dispatch(event) {
-    const still = reduced.matches || document.hidden
+    const still = reduced?.matches || document.hidden
     const previous = state
     state = transitionPet(previous, { ...event, still })
     if (state === previous) return
@@ -95,27 +123,36 @@ export function animatePet(sprite, signal) {
     tapAnimation?.cancel()
     movement?.cancel()
     movement = undefined
-    state = { type: "playing", pose: state.pose, clip: state.pose }
+    state = { type: "playing", pose: state.pose, clip: state.type === "turning" ? state.next : state.clip }
     play()
+    scheduleNap()
   }
-  reduced.addEventListener("change", synchronize, { signal })
+  reduced?.addEventListener("change", synchronize, { signal })
   document.addEventListener("visibilitychange", synchronize, { signal })
   signal.addEventListener("abort", () => {
+    clearTimeout(napTimer)
+    clearTimeout(greetTimer)
     frames?.cancel()
     movement?.cancel()
     tapAnimation?.cancel()
     frames = movement = tapAnimation = undefined
   }, { once: true })
   play()
+  scheduleNap()
   return {
-    show: (pose) => dispatch({ type: "status", pose }),
+    interact,
+    show(pose) {
+      if (pose === state.pose) return
+      dispatch({ type: "status", pose })
+      sleepAt = performance.now() + napDelay
+      scheduleNap()
+    },
     tap() {
       if (document.hidden) return
       tapAnimation?.cancel()
-      if (reduced.matches) {
-        tapAnimation = sprite.animate([{ opacity: 0.8 }, { opacity: 0.8 }], { duration: 150 })
-        return
-      }
+      interact()
+      dispatch({ type: "greet" })
+      if (reduced?.matches) return
       // Compress around the feet at takeoff and in the air so the head stays inside the compact window.
       tapAnimation = sprite.animate([
         { translate: "0 0", scale: "1", rotate: "0deg" },
@@ -126,7 +163,6 @@ export function animatePet(sprite, signal) {
         { translate: "0 -1%", scale: ".99 1.01", rotate: "0deg", offset: 0.91 },
         { translate: "0 0", scale: "1", rotate: "0deg" },
       ], { duration: 680 })
-      dispatch({ type: "greet" })
     },
   }
 }

@@ -90,7 +90,7 @@ export default defineConfig(({ command }) => {
       build: {
         minify: command === "build",
         rolldownOptions: {
-            input: { index: "src/preload/index.ts", pet: "src/preload/pet.ts" },
+          input: { index: "src/preload/index.ts" },
           output: {
             format: "cjs",
             // The package is "type": "module". Under --no-sandbox Electron loads the preload

@@ -11,22 +11,7 @@ bun dev
 
 ### Desktop pet
 
-Start the desktop app with `OPENCODE_FLAGS=pet_companion`, or set `experimental.pet_companion` to `true` in the desktop server's OpenCode config before launch.
-Drag the pet to move it. Click it to open its temporary chat. Right-click it and choose **Close pet** to quit the pet. Drop files onto the pet or use the attachment button, then send a message.
-The chat panel opens on the side with more room. It follows the pet during a drag and switches sides when it runs out of space. Click the pet again or press Escape to fold the panel away.
-Choose **New Session** below the message box to start a fresh conversation in the same window. The pet returns to its idle animation three seconds after a reply finishes.
-The pet hops when you click it to open or fold the chat, and waves if it is idle. It blinks while idle and dozes with a whale plush after 45 quiet seconds. Thinking, using a tool, waiting for approval, errors, and completion each play a different sequence. With reduced motion, the pet shows one still drawing per state and briefly dims when clicked.
-For a complex explanation, the pet can load its guided learning skill and teach one step per request. Each step can draw its own labeled SVG. A diagram with multiple frames can be explored without generating the next lesson step. Diagram labels can be selected for follow-up questions. The first step opens a temporary local page in your default browser. Use its outline to revisit published steps, choose **Next step** to generate the next explanation, or select a passage and choose **Ask about this step**. Close the tab and choose **Open learning page** in the pet to resume. Starting a new chat or closing the pet expires the page. The temporary question window has its own conversation. Reopen it from the same step to resume. Simple questions use regular chat.
-When a tool asks for permission, open the chat to see the action and affected resources. Closing the pet ends its private server and removes the temporary workspace.
-
-The pet uses a separate in-memory database. Set `OPENCODE_PET_CONFIG` to an OpenCode config containing the default `model` and its provider settings. The pet also accepts the launcher's `OPENCODE_CONFIG`. Chat, new sessions and temporary follow-up questions use the selected model. Sending is enabled once that model is available. On Windows the pet also looks up a missing pet config path and the selected provider's declared credential variables in the user's saved environment.
-
-Run these commands from the repository root in PowerShell.
-
-```powershell
-$env:OPENCODE_FLAGS = "pet_companion"
-bun run dev:desktop
-```
+The [Dafeiyu GUI plugin](../plugins/dafeiyu/README.md) adds the floating companion and learning reader. Build and enable it separately from the desktop app.
 
 ## Build
 

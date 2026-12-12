@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test"
-import { activity, lessonCourses, transcript } from "../../../app/public/pet-state.js"
-import { lessonParts } from "../../../app/public/pet-diagram.js"
-import { transition } from "../../../app/public/pet-drag.js"
-import { transitionPet } from "../../../app/public/pet-animation.js"
-import { placePet } from "./windows/pet-layout"
+import { activity, lessonCourses, transcript } from "../assets/pet-state.js"
+import { lessonParts } from "../assets/pet-diagram.js"
+import { transition } from "../assets/pet-drag.js"
+import { transitionPet } from "../assets/pet-animation.js"
+import { placePet } from "./pet-layout"
 
 const newestFirst = [
   { type: "idle", outcome: "succeeded", time: { created: 10000 } },
@@ -57,12 +57,25 @@ test("the side panel shrinks to fit a narrow work area and stays on screen", () 
 
 test("idle can nap between refreshes and a fresh request supersedes the nap before it starts", () => {
   const idle = { type: "playing", pose: "idle", clip: "idle" }
-  const sleepy = transitionPet(idle, { type: "end", clip: "idle" })
+  expect(transitionPet(idle, { type: "end", clip: "idle" })).toBe(idle)
+  const sleepy = transitionPet(idle, { type: "sleep" })
   expect(sleepy).toEqual({ type: "turning", pose: "idle", clip: "idle", next: "nap" })
   const nap = transitionPet(sleepy, { type: "swap" })
   expect(transitionPet(nap, { type: "status", pose: "idle" })).toBe(nap)
   const working = transitionPet(sleepy, { type: "status", pose: "working" })
   expect(transitionPet(working, { type: "swap" })).toEqual({ type: "playing", pose: "working", clip: "working" })
+})
+
+test("a quiet pet can sleep and wake with motion reduced, while a working pet stays alert", () => {
+  const idle = { type: "playing", pose: "idle", clip: "idle" }
+  const nap = transitionPet(idle, { type: "sleep", still: true })
+  expect(nap).toEqual({ ...idle, clip: "nap" })
+  expect(transitionPet(nap, { type: "wake", still: true })).toEqual(idle)
+  const greeting = transitionPet(nap, { type: "greet", still: true })
+  expect(greeting).toEqual({ ...idle, clip: "greet" })
+  expect(transitionPet(greeting, { type: "end", clip: "greet", still: true })).toEqual(idle)
+  const working = transitionPet(nap, { type: "status", pose: "working", still: true })
+  expect(transitionPet(working, { type: "sleep", still: true })).toBe(working)
 })
 
 test("approval preempts a tool transition and a late greeting cannot displace it", () => {

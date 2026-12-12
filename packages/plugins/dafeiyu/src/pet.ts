@@ -1,23 +1,18 @@
-export * as PetCompanion from "./pet"
-
-import { NodeChildProcessSpawner } from "@effect/platform-node"
+import type { MainContext } from "@opencode/plugin/gui/main"
 import { BrowserWindow, Menu, MessageChannelMain, screen, shell } from "electron"
-import { Deferred, Effect, FileSystem, Option, Schema, Stream } from "effect"
-import { ChildProcess, ChildProcessSpawner } from "effect/process"
+import { Effect, Option, Schema } from "effect"
 import { randomBytes } from "node:crypto"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import path from "node:path"
-import { DesktopPaths } from "./paths"
-import { nativeLocale, nativeT } from "./native/translations"
-import { DESKTOP_NATIVE_KEYS, DESKTOP_NATIVE_LOCALE_TAGS } from "@opencode/app/i18n/desktop-native"
-import { DesktopCli } from "./service/desktop-cli"
-import { registerRendererProtocol } from "./windows/protocol"
-import { rendererHost, rendererProtocol } from "./windows/scheme"
-import { petSize, placePet } from "./windows/pet-layout"
-import { wireRendererHeaders } from "./windows/security"
-
+import { petSize, placePet } from "./pet-layout"
+import { i18n } from "./i18n"
+import { startServer } from "./server"
+import { serveAssets } from "./assets"
+import preload from "./preload.cjs?raw"
 import { createPetReader, ReaderUpdate } from "./pet-reader"
 import { petConfig } from "./pet-config"
-import guidedLearning from "./skills/pet-guided-learning/SKILL.md?raw"
+import guidedLearning from "../skills/pet-guided-learning/SKILL.md?raw"
 
 const decodeReady = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({ url: Schema.String })))
 
@@ -38,87 +33,74 @@ const decodeLayout = Schema.decodeUnknownOption(
 
 // The window, stdio lease and temporary files have one scope. Release in reverse order so
 // Windows has closed the server's file handles before removing its private directory.
-export const run = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem
-  const paths = yield* DesktopPaths.resolve
-  const cli = yield* DesktopCli.Service
-  const [executable, ...args] = (yield* cli.resolve).command
+export const run = Effect.fn("Dafeiyu.run")(function* (ctx: MainContext) {
+  const [executable, ...args] = ctx.cli.command
 
   if (!executable) return yield* Effect.fail(new Error("Missing desktop CLI executable"))
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "opencode-pet-" })
+  const root = yield* Effect.acquireRelease(
+    Effect.tryPromise(() => mkdtemp(path.join(tmpdir(), "opencode-pet-"))),
+    (root) => Effect.promise(() => rm(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })),
+  )
   const directory = path.join(root, "workspace")
-  yield* fs.makeDirectory(directory)
   const skillDirectory = path.join(root, "skills", "pet-guided-learning")
-  yield* fs.makeDirectory(skillDirectory, { recursive: true })
-  yield* fs.writeFileString(path.join(skillDirectory, "SKILL.md"), guidedLearning)
   const routing = path.join(root, "pet-instructions.md")
-  yield* fs.writeFileString(routing, [
-    "In the main desktop pet chat, answer simple questions directly and carry out action requests normally.",
-    "When the learner asks to understand a process with dependent concepts, or asks for guided practice, load pet-guided-learning. Generate one step including its own labeled SVG diagram and wait for their input. If the skill tool is still starting, begin with [[pet:first]] and a short title on the first line, explain one idea, then draw it in a fenced svg block with viewBox, title and desc. The learning page renders this directly.",
-    "In the temporary follow-up window, answer the side question directly. The quoted lesson is context for related questions.",
-  ].join("\n"))
+  const preloadPath = path.join(root, "preload.cjs")
+  yield* Effect.tryPromise(async () => {
+    await mkdir(directory)
+    await mkdir(skillDirectory, { recursive: true })
+    await writeFile(path.join(skillDirectory, "SKILL.md"), guidedLearning)
+    await writeFile(preloadPath, preload)
+    await writeFile(routing, [
+      "In the main desktop pet chat, answer simple questions directly and carry out action requests normally.",
+      "When the learner asks to understand a process with dependent concepts, or asks for guided practice, load pet-guided-learning. Generate one step including its own labeled SVG diagram and wait for their input. If the skill tool is still starting, begin with [[pet:first]] and a short title on the first line, explain one idea, then draw it in a fenced svg block with viewBox, title and desc. The learning page renders this directly.",
+      "In the temporary follow-up window, answer the side question directly. The quoted lesson is context for related questions.",
+    ].join("\n"))
+  })
   const password = randomBytes(32).toString("base64url")
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const config = yield* Effect.promise(petConfig)
-
-  const child = yield* spawner.spawn(
-    ChildProcess.make(executable, [...args, "serve", "--stdio", "--hostname", "127.0.0.1", "--port", "0"], {
-      cwd: directory,
-      windowsHide: true,
-      stdin: "pipe",
-      stderr: "ignore",
-      extendEnv: true,
-      env: {
-        ...config.env,
-        OPENCODE_PASSWORD: password,
-        OPENCODE_DB: ":memory:",
-        OPENCODE_CONFIG: config.file,
-        OPENCODE_PTY_HANDOFF: undefined,
-        HOME: root,
-        USERPROFILE: root,
-        TMPDIR: root,
-        TEMP: root,
-        TMP: root,
-        OPENCODE_CONFIG_DIR: path.join(root, "config", "opencode"),
-        OPENCODE_CONFIG_PROJECT_DISABLE: "1",
-        OPENCODE_DISABLE_CLAUDE_CODE: "1",
-        OPENCODE_CONFIG_CONTENT: JSON.stringify({
-          skills: [skillDirectory],
-          instructions: [routing],
-          agents: {
-            "pet-followup": {
-              mode: "primary",
-              hidden: true,
-              permissions: [{ action: "skill", resource: "pet-guided-learning", effect: "deny" }],
-              system: "Answer the learner’s temporary question directly in their language. Use the supplied topic, lesson excerpt and selection as reference. Stay in this side conversation. Do not load pet-guided-learning or advance the main lesson.",
-            },
+  const config = yield* Effect.tryPromise(petConfig)
+  const child = yield* Effect.acquireRelease(
+    Effect.try(() => startServer(executable, args, directory, {
+      ...process.env,
+      ...config.env,
+      OPENCODE_PASSWORD: password,
+      OPENCODE_DB: ":memory:",
+      OPENCODE_CONFIG: config.file,
+      OPENCODE_PTY_HANDOFF: undefined,
+      HOME: root,
+      USERPROFILE: root,
+      TMPDIR: root,
+      TEMP: root,
+      TMP: root,
+      OPENCODE_CONFIG_DIR: path.join(root, "config", "opencode"),
+      OPENCODE_CONFIG_PROJECT_DISABLE: "1",
+      OPENCODE_DISABLE_CLAUDE_CODE: "1",
+      OPENCODE_CONFIG_CONTENT: JSON.stringify({
+        skills: [skillDirectory],
+        instructions: [routing],
+        agents: {
+          "pet-followup": {
+            mode: "primary",
+            hidden: true,
+            permissions: [{ action: "skill", resource: "pet-guided-learning", effect: "deny" }],
+            system: "Answer the learner’s temporary question directly in their language. Use the supplied topic, lesson excerpt and selection as reference. Stay in this side conversation. Do not load pet-guided-learning or advance the main lesson.",
           },
-          experimental: {
-            home_memory: false,
-            sqlite_fts: false,
-            media_blob: false,
-            project_overlay: false,
-            session_tools: false,
-          },
-        }),
-        XDG_CONFIG_HOME: path.join(root, "config"),
-        XDG_DATA_HOME: path.join(root, "data"),
-        XDG_CACHE_HOME: path.join(root, "cache"),
-        XDG_STATE_HOME: path.join(root, "state"),
-      },
-      forceKillAfter: "3 seconds",
-    }),
+        },
+        experimental: {
+          home_memory: false,
+          sqlite_fts: false,
+          media_blob: false,
+          project_overlay: false,
+          session_tools: false,
+        },
+      }),
+      XDG_CONFIG_HOME: path.join(root, "config"),
+      XDG_DATA_HOME: path.join(root, "data"),
+      XDG_CACHE_HOME: path.join(root, "cache"),
+      XDG_STATE_HOME: path.join(root, "state"),
+    })),
+    (child) => Effect.promise(child.close),
   )
-
-  const ready = yield* Deferred.make<string, Error>()
-  yield* child.stdout.pipe(
-    Stream.decodeText(),
-    Stream.splitLines,
-    Stream.runForEach((line) => Deferred.succeed(ready, line)),
-    Effect.ensuring(Deferred.fail(ready, new Error("Pet server closed before startup"))),
-    Effect.forkScoped,
-  )
-  const line = yield* Deferred.await(ready).pipe(Effect.timeout("30 seconds"))
+  const line = yield* Effect.tryPromise(() => child.ready).pipe(Effect.timeout("30 seconds"))
   const { url } = yield* decodeReady(line)
   const origin = new URL(url).origin
   const bounds = screen.getPrimaryDisplay().workArea
@@ -147,7 +129,7 @@ export const run = Effect.gen(function* () {
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,
-            preload: path.join(path.dirname(paths.preloadPath), "pet.cjs"),
+            preload: preloadPath,
           },
         }),
     ),
@@ -158,12 +140,16 @@ export const run = Effect.gen(function* () {
   )
 
   const session = win.webContents.session
-  registerRendererProtocol(paths.rendererRoot, session.protocol)
-  wireRendererHeaders(win, () => ({ url: origin, password }))
+  const requests = new AbortController()
+  session.protocol.handle("http", serveAssets(origin, password, requests.signal))
+  win.once("closed", () => {
+    requests.abort()
+    session.protocol.unhandle("http")
+  })
   session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   session.setPermissionCheckHandler(() => false)
 
-  const page = new URL("pet.html", process.env.ELECTRON_RENDERER_URL || `${rendererProtocol}://${rendererHost}/`)
+  const page = new URL("/dafeiyu/pet.html", origin)
   const asideURL = new URL("?followup", page).href
   const panelURL = new URL("pet-panel.html", page).href
   let panel: BrowserWindow | undefined
@@ -211,12 +197,16 @@ export const run = Effect.gen(function* () {
   win.webContents.on("will-navigate", (event) => event.preventDefault())
   win.webContents.on("context-menu", (event) => {
     event.preventDefault()
-    Menu.buildFromTemplate([{ label: nativeT("desktop.pet.quit"), click: () => win.close() }]).popup({ window: win })
+    Menu.buildFromTemplate([{ label: ctx.t("quit"), click: () => win.close() }]).popup({ window: win })
   })
   win.webContents.on("content-bounds-updated", (event) => event.preventDefault())
   win.webContents.on("did-finish-load", () => {
+    ctx.log.write("info", "Dafeiyu opened", { provider: config.model?.providerID, model: config.model?.id })
     const channel = new MessageChannelMain()
+    const children = new Set<BrowserWindow>()
     win.webContents.on("did-create-window", (child, details) => {
+      children.add(child)
+      child.once("closed", () => children.delete(child))
       if (details.url === asideURL) {
         child.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
         child.webContents.on("will-navigate", (event, url) => {
@@ -242,7 +232,7 @@ export const run = Effect.gen(function* () {
         channel.port1.postMessage({ type: "dismiss" })
       })
     })
-    const reader = createPetReader(labels, DESKTOP_NATIVE_LOCALE_TAGS[nativeLocale()], (action) => channel.port1.postMessage(action))
+    const reader = createPetReader(labels, ctx.t("lang"), (action) => channel.port1.postMessage(action))
     channel.port1.on("message", ({ data }) => {
       const parsed = decodeLayout(data)
 
@@ -302,36 +292,29 @@ export const run = Effect.gen(function* () {
     channel.port1.postMessage({ side: layout.side })
 
     const close = () => {
-      if (panel && !panel.isDestroyed()) panel.destroy()
+      for (const child of children) if (!child.isDestroyed()) child.destroy()
       reader.close()
       channel.port1.close()
     }
 
     win.once("closed", close)
-    channel.port1.once("close", () => {
-      reader.close()
-      win.off("closed", close)
-    })
+    channel.port1.once("close", () => reader.close())
   })
   win.once("ready-to-show", () => win.showInactive())
 
-  const labels = Object.fromEntries(
-    DESKTOP_NATIVE_KEYS.filter((key) => key.startsWith("desktop.pet.")).map((key) => [
-      key.slice("desktop.pet.".length),
-      nativeT(key),
-    ]),
-  )
+  const labels = Object.fromEntries(Object.keys(i18n.en).map((key) => [key, ctx.t(key)]))
 
   page.hash = new URLSearchParams({
     server: origin,
+    motion: ctx.options.motion === "full" ? "full" : "system",
     model: JSON.stringify(config.model ?? null),
     directory,
-    lang: DESKTOP_NATIVE_LOCALE_TAGS[nativeLocale()],
+    lang: ctx.t("lang"),
     labels: JSON.stringify({
       ...labels,
-      close: nativeT("desktop.menu.closeWindow"),
-      newSession: nativeT("desktop.menu.newSession"),
-      tooLarge: nativeT("desktop.picker.error.sizeLimit", { limit: 20 }),
+      close: ctx.t("desktop.menu.closeWindow"),
+      newSession: ctx.t("desktop.menu.newSession"),
+      tooLarge: ctx.t("desktop.picker.error.sizeLimit", { limit: 20 }),
     }),
   }).toString()
 
@@ -343,7 +326,7 @@ export const run = Effect.gen(function* () {
   })
 
   yield* Effect.raceFirst(
-    Effect.raceFirst(closed, child.exitCode),
+    Effect.raceFirst(closed, Effect.promise(() => child.exited)),
     Effect.tryPromise(() => win.loadURL(page.href)).pipe(Effect.andThen(Effect.never)),
   )
-}).pipe(Effect.scoped, Effect.provide(NodeChildProcessSpawner.layer))
+}, Effect.scoped)

@@ -1,10 +1,10 @@
 import { Option, Schema } from "effect"
 import { createServer, type IncomingMessage } from "node:http"
 import { randomBytes } from "node:crypto"
-import html from "../../../app/public/pet-reader.html?raw"
-import css from "../../../app/public/pet-reader.css?raw"
-import diagram from "../../../app/public/pet-diagram.js?raw"
-import script from "../../../app/public/pet-reader.js?raw"
+import html from "../assets/pet-reader.html?raw"
+import css from "../assets/pet-reader.css?raw"
+import diagram from "../assets/pet-diagram.js?raw"
+import script from "../assets/pet-reader.js?raw"
 
 const Step = Schema.Struct({ id: Schema.String, title: Schema.String, text: Schema.String, last: Schema.Boolean })
 

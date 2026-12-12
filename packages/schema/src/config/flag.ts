@@ -55,7 +55,7 @@ export const registry = {
   env_secrets:
     "Store write-only environment secrets, inject them into shell commands and scrub them from tool output. Off by default in every build, including local and dev; opt in with OPENCODE_FLAGS=env_secrets or experimental.env_secrets: true.",
   pet_companion:
-    "Show a floating desktop companion as the entry point to a throwaway session on an in-memory server.",
+    "Legacy desktop companion flag. Current desktop builds load the Dafeiyu GUI plugin through plugins instead.",
 } as const satisfies Record<string, string>
 export type Key = keyof typeof registry
 

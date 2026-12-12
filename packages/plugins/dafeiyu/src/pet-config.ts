@@ -1,4 +1,3 @@
-import { ConfigModel } from "@opencode/schema/config/model"
 import { Option, Schema } from "effect"
 import { parse, type ParseError } from "jsonc-parser"
 import { execFile } from "node:child_process"
@@ -6,8 +5,12 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
 
+const provider = Schema.String.check(Schema.isPattern(/^[^/#]+$/u))
+const part = Schema.String.check(Schema.isPattern(/^[^#]+$/u))
+const model = Schema.Struct({ providerID: provider, model: part, variant: Schema.optional(part) })
+
 const decode = Schema.decodeUnknownOption(Schema.Struct({
-  model: ConfigModel.Selection,
+  model: Schema.Union([Schema.String, model]),
   providers: Schema.optional(Schema.Record(Schema.String, Schema.Struct({ env: Schema.optional(Schema.Array(Schema.String)) }))),
 }))
 
@@ -37,7 +40,8 @@ export async function petConfig() {
 
   if (errors.length || Option.isNone(config)) return { file }
 
-  const selected = config.value.model
+  const selected = selection(config.value.model)
+  if (!selected) return { file }
   const names = config.value.providers?.[selected.providerID]?.env ?? []
 
   const entries = await Promise.all(names.filter((name) => process.env[name] === undefined).map(async (name) =>
@@ -49,4 +53,10 @@ export async function petConfig() {
     model: { id: selected.model, providerID: selected.providerID, variant: selected.variant },
     env: Object.fromEntries(entries),
   }
+}
+
+function selection(value: string | typeof model.Type) {
+  if (typeof value !== "string") return value
+  const match = /^([^/#]+)\/([^#]+)(?:#([^#]+))?$/u.exec(value)
+  if (match) return { providerID: match[1], model: match[2], variant: match[3] }
 }

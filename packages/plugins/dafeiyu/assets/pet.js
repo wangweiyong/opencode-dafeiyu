@@ -74,7 +74,7 @@ window.addEventListener("message", (event) => {
   publishReader()
   if (!chat.hidden) layoutPort.postMessage({ type: "panel-ready" })
 }, { signal: lifetime.signal })
-const player = animatePet($("pet-frame"), lifetime.signal)
+const player = animatePet($("pet-frame"), lifetime.signal, params.get("motion"))
 let sessionID
 let courses = []
 const openedCourses = new Set()
@@ -420,7 +420,10 @@ $("send").title = $("send").ariaLabel = labels.send
 $("input-hint").textContent = labels.newline
 $("new-session").title = $("new-session").ariaLabel = labels.newSession
 $("new-session").onclick = newSession
-enablePetDrag(stage, $("companion"), (move) => layoutPort?.postMessage(move))
+enablePetDrag(stage, $("companion"), (move) => {
+  player.interact()
+  layoutPort?.postMessage(move)
+})
 stage.onclick = () => {
   player.tap()
   expand(!expanded)
@@ -453,6 +456,9 @@ $("allow").onclick = () => void reply("once")
 $("reject").onclick = () => void reply("reject")
 $("retry").onclick = () => void connect().catch(failed)
 function bindDesktopInput(doc) {
+  for (const event of ["pointerdown", "pointerup", "keydown", "input", "wheel"]) {
+    doc.addEventListener(event, player.interact, { capture: true, passive: true, signal: lifetime.signal })
+  }
   doc.onkeydown = (event) => {
     if (event.isComposing || event.keyCode === 229) return
     if (event.key === "Escape" && aside) window.close()

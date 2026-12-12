@@ -92,7 +92,7 @@ export function wireNavigationPolicy(win: BrowserWindow, openExternalURL: (url: 
   })
 }
 
-export function wireRendererHeaders(win: BrowserWindow, credentials = SidecarCredentials.get) {
+export function wireRendererHeaders(win: BrowserWindow) {
   const session = win.webContents.session
 
   if (wiredHeaderSessions.has(session)) return
@@ -110,7 +110,7 @@ export function wireRendererHeaders(win: BrowserWindow, credentials = SidecarCre
     (details, callback) => {
       const frame = details.frame
       const renderer = !!frame && frame.parent === null && isRendererUrl(frame.url)
-      const authorization = renderer && SidecarCredentials.authorization(credentials(), details.url)
+      const authorization = renderer && SidecarCredentials.authorization(SidecarCredentials.get(), details.url)
 
       if (authorization && !hasHeader(details.requestHeaders, "Authorization")) {
         upsertHeader(details.requestHeaders, "Authorization", authorization)

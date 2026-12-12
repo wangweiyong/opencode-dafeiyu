@@ -84,10 +84,10 @@ export function cancelRendererAssetsServed() {
   dispatch({ type: "cancelled" })
 }
 
-export function registerRendererProtocol(rendererRoot: string, target = protocol) {
-  if (target.isProtocolHandled(rendererProtocol)) return
+export function registerRendererProtocol(rendererRoot: string) {
+  if (protocol.isProtocolHandled(rendererProtocol)) return
 
-  target.handle(rendererProtocol, async (request) => {
+  protocol.handle(rendererProtocol, async (request) => {
     if (isProtocolBurstSettled(burst.state)) return serve(request, rendererRoot)
     dispatch({ type: "request.started" })
 

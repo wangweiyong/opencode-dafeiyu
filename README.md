@@ -11,7 +11,7 @@
 
 ### 大肥鱼维护版
 
-`dafeiyu` 分支维护桌面客户端和常驻任务插件。插件提供任务验收记录、主动提醒和跨会话交接，桌面端包含大肥鱼图标、桌宠和阅读器。[插件使用说明](packages/plugins/always-on-agent/README.md) · [桌面开发说明](packages/desktop/README.md)
+`dafeiyu` 分支维护桌面客户端和常驻任务插件。插件提供任务验收记录、主动提醒和跨会话交接，桌面端使用大肥鱼图标，桌宠和学习阅读器可通过[大肥鱼 GUI 插件](packages/plugins/dafeiyu/README.md)按需启用。[插件使用说明](packages/plugins/always-on-agent/README.md) · [桌面开发说明](packages/desktop/README.md)
 
 桌宠图集和桌面图标使用「鲸鱼娘 · 大肥鱼」社区二创形象。素材来源标注版权归 DeepSeek 及原作者所有，仅供个人学习、交流，商业使用须另行取得授权。[素材来源与署名](https://github.com/mdd111/deepseek-dafeiyu-pet#署名与许可)
 
