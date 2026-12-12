@@ -1,6 +1,6 @@
 export * as Ipc from "./ipc"
 
-import { app, BrowserWindow, MessageChannelMain, powerMonitor } from "electron"
+import { app, BrowserWindow, MessageChannelMain, powerMonitor, session } from "electron"
 import { Effect, Layer } from "effect"
 import { RpcServer } from "effect/rpc"
 import { DesktopRpcs } from "../shared/ipc-rpc"
@@ -60,6 +60,9 @@ export const registerIpcHandlers = Effect.gen(function* () {
   }
 
   const wire = (win: BrowserWindow) => {
+    // Only app-shell windows share the default session and use the desktop RPC preload.
+    if (win.webContents.session !== session.defaultSession) return
+
     win.webContents.on("before-input-event", (_event, input) => {
       // Ctrl+R renames the session and Ctrl+Shift+R toggles review in the renderer,
       // so the default menu's Reload and Force Reload must not take them.

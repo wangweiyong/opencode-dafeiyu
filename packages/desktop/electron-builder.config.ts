@@ -214,6 +214,7 @@ const getBase = (appId: string): Configuration => {
     },
     win: {
       icon: `resources/icons/icon.ico`,
+      extraResources: [{ from: "resources/icons/icon.ico", to: "icons/icon.ico" }],
       target: ["nsis"],
       verifyUpdateCodeSignature: false,
     },

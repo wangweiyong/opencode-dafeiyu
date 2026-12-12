@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { app, BrowserWindow, screen, shell } from "electron"
+import { app, type BrowserWindow, screen, shell } from "electron"
 import { resolveExternalURL } from "../files/external-url"
 import { windowArguments } from "./bootstrap"
+import { createAppWindow } from "./app-window"
 import { WINDOW_IDS_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
 import { platformFrame, storedBackgroundColor, storedZoomLevel, tone } from "./defaults"
@@ -82,13 +83,12 @@ export function createEarlyWindow() {
   const file = path.join(app.getPath("userData"), windowStateFile(id))
   const state = resolveWindowState(readWindowState(file), { width: 1280, height: 800 }, displays)
   const zoom = storedZoomLevel()
-  const icons = app.isPackaged ? path.join(process.resourcesPath, "icons") : path.join(root, "../../resources/icons")
 
   // On Windows, maximize() on a hidden window shows it with SW_SHOWMAXIMIZED, so it never paints at
   // its normal bounds first. macOS does not reliably enter fullscreen while hidden, so it shows first.
   const deferReveal = process.platform === "win32" && state.isMaximized
 
-  const win = new BrowserWindow({
+  const win = createAppWindow({
     x: state.x,
     y: state.y,
     width: state.width,
@@ -96,7 +96,6 @@ export function createEarlyWindow() {
     show: !deferReveal,
     autoHideMenuBar: true,
     title: "OpenCode",
-    icon: path.join(icons, `icon.${process.platform === "win32" ? "ico" : "png"}`),
     backgroundColor: storedBackgroundColor(),
     ...platformFrame(tone(), zoom),
     webPreferences: {

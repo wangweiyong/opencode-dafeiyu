@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { app, BrowserWindow, nativeTheme, screen } from "electron"
+import { app, BrowserWindow, nativeTheme, screen, session } from "electron"
 import { Effect, FileSystem, Path } from "effect"
 import { openExternalURL } from "../files"
 import { scoped } from "../native/logging"
@@ -31,6 +31,7 @@ import {
 } from "./appearance"
 import { registerRendererProtocol, setProtocolReporter } from "./protocol"
 import { loadWindow } from "./scheme"
+import { createAppWindow } from "./app-window"
 import { createWindowRegistry } from "./registry"
 import { windowRecovery } from "./recovery"
 import { createRevealDriver } from "./reveal-machine"
@@ -78,7 +79,8 @@ export {
 }
 
 export function getLastFocusedWindow() {
-  const focused = BrowserWindow.getFocusedWindow()
+  const current = BrowserWindow.getFocusedWindow()
+  const focused = current?.webContents.session === session.defaultSession ? current : null
 
   if (focused && focused !== settingsWin) return focused
   const win = registry.lastFocused()
@@ -170,11 +172,11 @@ export const mainWindows = Effect.fn("Window.make")(function* (input: {
   const create = (id: string = randomUUID(), early?: EarlyWindow) => {
     const stateFile = path.join(app.getPath("userData"), windowStateFile(id))
     const state = early?.state ?? resolveWindowState(readWindowState(stateFile), { width: 1280, height: 800 }, displays)
-    const appearance = windowAppearance(path, paths)
+    const appearance = windowAppearance(paths)
 
     const win =
       early?.win ??
-      new BrowserWindow({
+      createAppWindow({
         x: state.x,
         y: state.y,
         width: state.width,
@@ -287,9 +289,9 @@ export const mainWindows = Effect.fn("Window.make")(function* (input: {
 
     const stateFile = path.join(app.getPath("userData"), windowStateFile(SETTINGS_WINDOW_ID))
     const state = resolveWindowState(readWindowState(stateFile), { width: 980, height: 720 }, displays)
-    const appearance = windowAppearance(path, paths)
+    const appearance = windowAppearance(paths)
 
-    const win = new BrowserWindow({
+    const win = createAppWindow({
       x: state.x,
       y: state.y,
       width: state.width,

@@ -24,10 +24,9 @@ const minZoomLevel = 0.2
 
 let backgroundColor: string | undefined
 
-export function windowAppearance(path: Path.Path, paths: DesktopPaths.Resolved) {
+export function windowAppearance(paths: DesktopPaths.Resolved) {
   return {
     title: "OpenCode",
-    icon: iconPath(path, paths),
     backgroundColor: backgroundColor ?? storedBackgroundColor(),
     ...platformFrame(tone(), storedZoomLevel()),
     webPreferences: {
@@ -149,10 +148,6 @@ export function wireFocus(win: BrowserWindow) {
 
 function iconsDir(path: Path.Path, paths: DesktopPaths.Resolved) {
   return app.isPackaged ? path.join(process.resourcesPath, "icons") : path.join(paths.developmentResourcesRoot, "icons")
-}
-
-function iconPath(path: Path.Path, paths: DesktopPaths.Resolved) {
-  return path.join(iconsDir(path, paths), `icon.${process.platform === "win32" ? "ico" : "png"}`)
 }
 
 function overlay(theme: Partial<TitlebarTheme> = {}, zoom = 1) {

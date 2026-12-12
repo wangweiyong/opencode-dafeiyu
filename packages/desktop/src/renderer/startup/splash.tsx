@@ -1,7 +1,7 @@
-import { Splash } from "@opencode/ui/logo"
 import { Wordmark } from "@opencode/ui/wordmark"
 import type { Platform } from "@opencode/app/desktop"
 import { onCleanup, onMount, Show } from "solid-js"
+import appIcon from "../../../icons/dafeiyu.png"
 import "./splash.css"
 
 export function LoadingSplash(props: {
@@ -57,7 +57,7 @@ export function LoadingSplash(props: {
             "bg-v2-background-bg-base": !props.deep,
           }}
         >
-          <Splash class="w-16 h-20 opacity-50 animate-pulse" />
+          <img src={appIcon} alt="" class="size-16 object-contain" />
         </div>
       }
     >
