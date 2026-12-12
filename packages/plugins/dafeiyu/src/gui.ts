@@ -1,10 +1,15 @@
 import { MenubarItem, Plugin } from "@opencode/plugin/gui/main"
+import { Style } from "@opencode/plugin/gui"
 import { Effect } from "effect"
 import { i18n } from "./i18n"
+import projectAvatars from "./project-avatars.css?inline"
 
 export default Plugin.define({
   os: ["windows", "macos", "linux"],
   i18n,
+  setup(ctx) {
+    ctx.add(Style, projectAvatars)
+  },
   main(ctx) {
     let active: Promise<void> | undefined
     const show = () => {
