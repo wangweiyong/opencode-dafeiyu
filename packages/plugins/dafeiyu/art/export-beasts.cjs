@@ -3,9 +3,7 @@ function exportBeastViewer(output) {
   const path = require("node:path")
   const assets = path.resolve(__dirname,"../assets")
   for(const dir of ["pet-sprites","monster-rig"])fs.mkdirSync(path.join(output,dir),{recursive:true})
-  for(const name of ["pet-sword","pet-hunt-rules","pet-memories","pet-expedition","pet-beast-data","pet-beast","pet-hunt-art"]){
-    fs.copyFileSync(path.join(assets,name+".js"),path.join(output,name+".js"))
-  }
+  fs.copyFileSync(path.join(assets,"generated","viewer.js"),path.join(output,"viewer.js"))
   for(const name of fs.readdirSync(path.join(assets,"pet-sprites"))){
     if(/^(field-|battle-motion\.|sword-)/.test(name))fs.copyFileSync(path.join(assets,"pet-sprites",name),path.join(output,"pet-sprites",name))
   }

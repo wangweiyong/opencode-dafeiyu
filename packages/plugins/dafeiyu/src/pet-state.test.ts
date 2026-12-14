@@ -1,10 +1,9 @@
 import { expect, setSystemTime, test } from "bun:test"
-import { activity, lessonCourses, transcript } from "../assets/pet-state.js"
-import { lessonParts } from "../assets/pet-diagram.js"
-import { transition } from "../assets/pet-drag.js"
-import { transitionPet } from "../assets/pet-animation.js"
-import { companionClock, minute } from "./companion-time"
-import { dockingEdge, perchBounds, placePet } from "./pet-layout"
+import { activity, transcript } from "./chat/messages.js"
+import { transition } from "./stage/drag.js"
+import { transitionPet } from "./stage/animation.js"
+import { companionClock, minute } from "./desktop/clock"
+import { dockingEdge, perchBounds, placePet } from "./desktop/layout"
 
 const newestFirst = [
   { type: "idle", outcome: "succeeded", time: { created: 10000 } },
@@ -95,7 +94,9 @@ test("approval preempts a tool transition and a late greeting cannot displace it
   expect(transitionPet(approval, { type: "end", clip: "greet" })).toBe(approval)
   expect(transitionPet(approval, { type: "greet" })).toBe(approval)
   expect(transitionPet(approval, { type: "status", pose: "done", still: true })).toEqual({
-    type: "playing", pose: "done", clip: "done",
+    type: "playing",
+    pose: "done",
+    clip: "done",
   })
 })
 
@@ -104,42 +105,6 @@ test("renders public session messages in conversation order and shows only visib
     { author: "you", text: "Read this\nnotes.txt" },
     { author: "title", text: "Hello there" },
   ])
-})
-
-test("a lesson advances one step per continuation and preserves the original question for asides", () => {
-  const messages = [
-    { id: "msg_one", type: "user", text: "How does a router deliver a packet?" },
-    { id: "msg_two", type: "assistant", content: [{ type: "text", text: "[[pet:step]] The next hop\nPick a route.\n[[pet:step]] Premature second step\nDiscard this." }] },
-    { type: "user", text: "Next step", metadata: { pet: { continuedFrom: "msg_two" } } },
-    { id: "msg_four", type: "assistant", content: [{ type: "text", text: "[[pet:last]] Delivery\nDeliver the packet." }] },
-  ]
-
-  const rows = transcript(messages.toReversed())
-
-  expect(rows[1]).toEqual({
-    author: "title", text: "Pick a route.",
-    lesson: { id: "msg_two", title: "The next hop", number: 1, last: false, topic: messages[0].text },
-  })
-  const course = lessonCourses(rows, true, false, "")[0]
-  expect(course.steps.map((step: { id: string }) => step.id)).toEqual(["msg_two", "msg_four"])
-  expect(course.next).toBe(false)
-  expect(lessonCourses(rows.slice(0, 2), true, false, "")[0].next).toBe(true)
-  expect(rows[3].lesson).toMatchObject({ number: 2, last: true, topic: messages[0].text })
-  expect(transcript([{ type: "user", text: "context + question", metadata: { pet: { question: "Why?" } } }]))
-    .toEqual([{ author: "you", text: "Why?" }])
-})
-
-test("lesson drawings accept fenced SVG and Vibe Learning records without consuming ordinary code", () => {
-  const svg = '<svg viewBox="0 0 80 20"><text x="2" y="12">cache</text></svg>'
-  const record = { t: "view", kind: "steps", title: "Lookup", alt: "Check the cache", steps: [{ say: "Read" }], svg }
-  const fenced = ["Intro", "\u0060\u0060\u0060svg", svg, "\u0060\u0060\u0060", "Summary"].join("\n")
-  expect(lessonParts(fenced)).toEqual([{ type: "text", text: "Intro" }, { type: "diagram", svg }, { type: "text", text: "Summary" }])
-  const records = [JSON.stringify({ t: "text", md: "Read" }), JSON.stringify(record)].join("\n")
-  expect(lessonParts(records)).toEqual([
-    { type: "text", text: "Read" }, { type: "diagram", title: "Lookup", alt: "Check the cache", svg, frames: ["Read"] },
-  ])
-  const code = ["\u0060\u0060\u0060javascript", "const example = '<svg/>'", "\u0060\u0060\u0060"].join("\n")
-  expect(lessonParts(code)).toEqual([{ type: "text", text: code }])
 })
 
 test("a small pointer wobble is a click, but dragging back to the grab point is still a drag", () => {

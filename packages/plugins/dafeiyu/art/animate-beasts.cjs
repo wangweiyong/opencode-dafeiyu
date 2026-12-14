@@ -156,4 +156,4 @@ function animate(id){
   fs.writeFileSync(path.join(root,id+".json"),JSON.stringify(rig)+"\n")
 }
 ids.forEach(animate)
-require("./pack-beasts.cjs")
+console.log("Run bun run build to refresh the journal and the beast viewer.")

@@ -2,14 +2,13 @@
 // node art/bake-hunter.cjs <spine-canvas.min.js> <sharp module> <Playwright module>
 const fs = require("node:fs/promises")
 const path = require("node:path")
-const vm = require("node:vm")
 const [runtime, sharpPath, playwrightPath] = process.argv.slice(2)
 const sharp = require(path.resolve(sharpPath))
 const { chromium } = require(path.resolve(playwrightPath))
 const assets = path.resolve(__dirname, "../assets")
 
 async function bake() {
-  const forms = vm.runInNewContext(await fs.readFile(path.join(assets, "pet-sword.js"), "utf8") + "\n;({huntSwordForms,huntTravelClips})")
+  const forms = { ...await import("../src/game/battle/catalog.js"), ...await import("../src/art/motion.js") }
   const root = path.join(assets, "hunt-rig/dafeiyu")
   const [skeleton, atlas, texture] = await Promise.all([
     fs.readFile(root+".json","utf8"),fs.readFile(root+".atlas","utf8"),fs.readFile(root+".png"),

@@ -10,7 +10,7 @@
     <title>OpenCode</title>
     <link rel="preload" as="image" href="./pet-sprites/dafeiyu.webp" />
     <link rel="preload" as="image" href="./pet-sprites/dafeiyu-perch.webp" />
-    <link rel="stylesheet" href="./pet.css" />
+    <link rel="stylesheet" href="./stage.css" />
   </head>
   <body>
     <main id="pet">
@@ -30,16 +30,21 @@
       <button type="button" id="break-bubble" hidden><span role="status"></span></button>
       <section id="chat" role="dialog" hidden>
         <header class="chat-header">
-          <svg class="chat-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5.5 3v-3H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/><path d="M7.5 9h9m-9 4h5"/></svg>
+          <svg class="chat-mark" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5.5 3v-3H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" />
+            <path d="M7.5 9h9m-9 4h5" />
+          </svg>
           <h1 id="chat-title"></h1>
           <button id="new-session" class="icon-button" type="button" disabled>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6"/><path d="m14.5 5.5 4 4m-9 5 1-4 7-7a1.5 1.5 0 0 1 2 0l1 1a1.5 1.5 0 0 1 0 2l-7 7Z"/></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6" />
+              <path d="m14.5 5.5 4 4m-9 5 1-4 7-7a1.5 1.5 0 0 1 2 0l1 1a1.5 1.5 0 0 1 0 2l-7 7Z" />
+            </svg>
           </button>
           <button id="hide-chat" class="icon-button" type="button">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" /></svg>
           </button>
         </header>
-        <blockquote id="excerpt" hidden></blockquote>
         <div class="conversation">
           <div id="log" role="log" data-scrollable></div>
           <div id="empty-chat">
@@ -58,22 +63,23 @@
           <button id="retry" type="button" hidden></button>
         </div>
         <form id="composer">
-          <div id="attachments" hidden><span id="files"></span><button id="clear" class="icon-button" type="button">×</button></div>
+          <div id="attachments" hidden>
+            <span id="files"></span><button id="clear" class="icon-button" type="button">×</button>
+          </div>
           <textarea id="input" rows="1" autocomplete="off"></textarea>
           <div class="composer-tools">
             <button id="attach" class="icon-button" type="button">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
             </button>
             <input id="picker" type="file" multiple hidden />
             <span id="input-hint"></span>
             <button id="send" class="icon-button" type="submit" disabled>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 18V6m-5 5 5-5 5 5"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 18V6m-5 5 5-5 5 5" /></svg>
             </button>
           </div>
         </form>
       </section>
     </main>
-    <script src="./pet-sword.js"></script>
-    <script src="./pet.js" type="module"></script>
+    <script src="./generated/pet.js"></script>
   </body>
 </html>

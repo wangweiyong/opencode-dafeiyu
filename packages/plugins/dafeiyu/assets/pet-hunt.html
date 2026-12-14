@@ -1,81 +1,225 @@
 <!doctype html>
 <html lang="zh-Hans">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
-  <title>大肥鱼 · 远征手记</title>
-  <link rel="preload" as="image" href="./pet-sprites/dafeiyu.webp">
-  <link rel="stylesheet" href="./pet-hunt.css">
-  <script defer src="./pet-sword.js"></script><script defer src="./pet-hunt-rules.js"></script><script defer src="./pet-memories.js"></script><script defer src="./pet-expedition.js"></script>
-  <script defer src="./pet-beast-data.js"></script><script defer src="./pet-beast.js"></script>
-  <script defer src="./pet-hunt-art.js"></script><script defer src="./pet-hunt.js"></script>
-</head>
-<body>
-<main id="cottage" aria-labelledby="room-title">
-  <div class="room-world">
-    <img class="room-painting" src="./pet-sprites/cottage-interior.webp" alt="" draggable="false">
-    <div class="room-pet" id="room-pet" hidden><span class="pet-frame" role="img" data-label="dafeiyu"></span></div>
-    <button class="prop pack" data-page="camp" aria-haspopup="dialog"><span class="prop-tag"><i aria-hidden="true"></i><span data-i="satchel"></span></span></button>
-    <button class="prop tools" data-page="workshop" aria-haspopup="dialog"><span class="prop-tag"><i aria-hidden="true"></i><span data-i="worktable"></span></span></button>
-    <button class="prop book" data-page="log" aria-haspopup="dialog"><span class="prop-tag"><i aria-hidden="true"></i><span data-i="log"></span></span></button>
-    <button class="prop letters" data-page="album" aria-haspopup="dialog"><span class="prop-tag"><i aria-hidden="true"></i><span data-i="album"></span><b id="mail-dot" hidden></b></span></button>
-  </div>
-  <div class="room-plaque"><h1 id="room-title" data-i="cottage"></h1><span id="today"></span></div>
-  <div class="purse">
-    <span><i class="dew-icon" aria-hidden="true"></i><span class="sr-only" data-i="dew"></span><span id="dew">–</span></span>
-    <span><i class="coin-icon" aria-hidden="true"></i><span class="sr-only" data-i="coins"></span><span id="coins">–</span></span>
-    <span><i class="scale-icon" aria-hidden="true"></i><span class="sr-only" data-i="shards"></span><span id="shards">–</span></span>
-  </div>
-  <button class="trail-status" id="trail-status" data-page="camp" aria-haspopup="dialog" hidden></button>
-</main>
-<p id="notice" role="status" popover="manual"></p>
-<dialog id="field-panel" aria-labelledby="panel-title">
-  <div class="panel-bar"><h2 id="panel-title"></h2><button id="close-panel" class="close-panel" data-label="backToRoom">×</button></div>
-  <div class="panel-body">
-  <section id="camp" class="page" hidden>
-    <div class="camp-grid">
-      <article class="poster" id="poster">
-        <canvas id="monster" width="920" height="464" role="img"></canvas><button id="study-move" type="button"></button>
-        <div class="plate"><span class="pin"></span><span id="chapter"></span></div>
-        <div class="specimen-title"><small id="place"></small><h1 id="species"></h1><p id="clue"></p></div>
-      </article>
-      <aside class="kit">
-        <div class="kit-heading"><span class="heading-pet"></span><div><small id="companion-level"></small><h2 data-i="dafeiyu"></h2></div></div>
-        <div class="row title-row"><h3 data-i="loadout"></h3><button class="text-button" data-page="workshop" data-i="modify"></button></div>
-        <div id="kit-list"></div>
-        <div class="departure"><div class="trip-length"><label><span id="itinerary-label" data-i="itinerary"></span><select id="itinerary" aria-labelledby="itinerary-label"></select></label></div><p data-i="packed" class="bag-note"></p><p id="progress"></p><progress id="travel" hidden data-label="tripProgress"></progress></div>
-      </aside>
-    </div>
-    <div class="row planning"><h3 data-i="plan"></h3><div class="choices"><button id="schedule" data-i="schedule"></button><button id="start-trip" data-i="depart"></button></div></div>
-    <div id="plan"></div>
-    <div class="section-heading"><h2 data-i="route"></h2><small id="cleared"></small><button data-page="guide" data-i="guide"></button></div><div id="routes"></div><button class="text-button" id="last-hunt" hidden></button>
-  </section>
-  <section id="guide" class="page" hidden>
-    <div class="row"><p id="guide-summary" class="hint"></p><button data-page="camp" data-i="satchel"></button></div>
-    <div id="bestiary"></div>
-  </section>
-  <section id="workshop" class="page" hidden>
-    <div class="bench-resources" id="bench-resources"></div><p id="income"></p>
-    <div class="bench"><article class="panel"><h2 data-i="loadout"></h2><div id="gear"></div><h3 data-i="presets"></h3><div id="presets"></div></article>
-      <article class="panel"><h2 data-i="training"></h2><div id="training"></div>
-        <h3 data-i="forge"></h3><div id="materials"></div><button id="craft"></button>
-        <h3 data-i="relics"></h3><div id="relics"></div><h3 data-i="wardrobe"></h3><div id="wardrobe" class="choices"></div>
-        <div class="preview"><span id="skill-preview" aria-hidden="true"></span><span id="preview-label"></span></div>
-      </article></div>
-  </section>
-  <section id="album" class="page" hidden>
-    <p id="mail-count"></p><div id="letters"></div>
-  </section>
-  <section id="log" class="page" hidden>
-    <div class="row"><div id="days" class="choices"></div><small id="hunt-count"></small></div><p class="day-summary" id="day-summary"></p><div id="entries"></div>
-  </section>
-  </div>
-</dialog>
-<dialog id="print" aria-labelledby="print-place"><div class="replay-heading"><h2 id="print-place"></h2><button id="close-print" data-i="back"></button></div><figure><img id="print-image" alt=""><canvas id="print-frame" width="900" height="460" hidden></canvas><figcaption id="print-note"></figcaption></figure><small id="print-date"></small><p id="print-gear" class="hint"></p><button id="print-play" hidden></button></dialog>
-<dialog id="replay" aria-labelledby="replay-name">
-  <div class="replay-heading"><div><small data-i="replay"></small><h2 id="replay-name"></h2></div><button id="close-replay" data-i="back"></button></div>
-  <div class="screen"><canvas width="900" height="460"></canvas><div class="meters"><span id="fish-life"></span><span id="dragon-life"></span></div><span id="replay-cue"></span></div>
-  <div class="transport"><button id="playback"></button><button id="rewind" data-i="rewind"></button><input id="scrub" type="range" min="0" step=".001"><output id="clock"></output><button id="speed">1×</button></div>
-  <div class="moments" id="moments"></div>
-</dialog>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
+    />
+    <title>大肥鱼 · 远征手记</title>
+    <link rel="preload" as="image" href="./pet-sprites/dafeiyu.webp" />
+    <link rel="stylesheet" href="./journal.css" />
+    <script defer src="./generated/main.js"></script>
+  </head>
+  <body>
+    <main id="cottage" aria-labelledby="room-title">
+      <div class="room-world">
+        <img class="room-painting" src="./pet-sprites/cottage-interior.webp" alt="" draggable="false" />
+        <div class="room-pet" id="room-pet" hidden><span class="pet-frame" role="img" data-label="dafeiyu"></span></div>
+        <button class="prop pack" data-page="camp" aria-haspopup="dialog">
+          <span class="prop-tag"><i aria-hidden="true"></i><span data-i="satchel"></span></span>
+        </button>
+        <button class="prop tools" data-page="workshop" aria-haspopup="dialog">
+          <span class="prop-tag"><i aria-hidden="true"></i><span data-i="worktable"></span></span>
+        </button>
+        <button class="prop book" data-page="log" aria-haspopup="dialog">
+          <span class="prop-tag"><i aria-hidden="true"></i><span data-i="log"></span></span>
+        </button>
+        <button class="prop letters" data-page="album" aria-haspopup="dialog">
+          <span class="prop-tag"
+            ><i aria-hidden="true"></i><span data-i="album"></span><b id="mail-dot" hidden></b
+          ></span>
+        </button>
+      </div>
+      <div class="room-plaque">
+        <h1 id="room-title" data-i="cottage"></h1>
+        <span id="today"></span>
+      </div>
+      <div class="purse">
+        <span
+          ><i class="dew-icon" aria-hidden="true"></i><span class="sr-only" data-i="dew"></span
+          ><span id="dew">–</span></span
+        >
+        <span
+          ><i class="coin-icon" aria-hidden="true"></i><span class="sr-only" data-i="coins"></span
+          ><span id="coins">–</span></span
+        >
+        <span
+          ><i class="scale-icon" aria-hidden="true"></i><span class="sr-only" data-i="shards"></span
+          ><span id="shards">–</span></span
+        >
+      </div>
+      <button class="trail-status" id="trail-status" data-page="camp" aria-haspopup="dialog" hidden></button>
+    </main>
+    <p id="notice" role="status" popover="manual"></p>
+    <dialog id="field-panel" aria-labelledby="panel-title">
+      <div class="panel-bar">
+        <h2 id="panel-title"></h2>
+        <button id="close-panel" class="close-panel" data-label="backToRoom">×</button>
+      </div>
+      <div class="panel-body">
+        <section id="camp" class="page" hidden>
+          <div class="camp-grid">
+            <article class="poster" id="poster">
+              <canvas id="monster" width="920" height="464" role="img"></canvas
+              ><button id="study-move" type="button"></button>
+              <div class="plate"><span class="pin"></span><span id="chapter"></span></div>
+              <div class="specimen-title">
+                <small id="place"></small>
+                <h1 id="species"></h1>
+                <p id="clue"></p>
+              </div>
+            </article>
+            <aside class="kit">
+              <div class="kit-heading">
+                <span class="heading-pet"></span>
+                <div>
+                  <small id="companion-level"></small>
+                  <h2 data-i="dafeiyu"></h2>
+                </div>
+              </div>
+              <div class="row title-row">
+                <h3 data-i="loadout"></h3>
+                <button class="text-button" data-page="workshop" data-i="modify"></button>
+              </div>
+              <div id="kit-list"></div>
+              <div class="departure">
+                <div class="trip-length">
+                  <label
+                    ><span id="itinerary-label" data-i="itinerary"></span
+                    ><select id="itinerary" aria-labelledby="itinerary-label"></select
+                  ></label>
+                </div>
+                <p data-i="packed" class="bag-note"></p>
+                <p id="progress"></p>
+                <button id="watch" hidden data-i="spectate"></button
+                ><progress id="travel" hidden data-label="tripProgress"></progress>
+              </div>
+            </aside>
+          </div>
+          <div class="row planning">
+            <h3 data-i="plan"></h3>
+            <div class="choices">
+              <button id="schedule" data-i="schedule"></button><button id="start-trip" data-i="depart"></button>
+            </div>
+          </div>
+          <div id="plan"></div>
+          <div class="section-heading">
+            <h2 data-i="route"></h2>
+            <small id="cleared"></small><button data-page="guide" data-i="guide"></button>
+          </div>
+          <div id="routes"></div>
+          <button class="text-button" id="last-hunt" hidden></button>
+        </section>
+        <section id="guide" class="page" hidden>
+          <div class="row">
+            <p id="guide-summary" class="hint"></p>
+            <button data-page="camp" data-i="satchel"></button>
+          </div>
+          <div id="bestiary"></div>
+        </section>
+        <section id="workshop" class="page" hidden>
+          <div class="bench-resources" id="bench-resources"></div>
+          <p id="income"></p>
+          <div class="bench">
+            <article class="panel">
+              <h2 data-i="loadout"></h2>
+              <div id="gear"></div>
+              <h3 data-i="presets"></h3>
+              <div id="presets"></div>
+            </article>
+            <article class="panel">
+              <h2 data-i="training"></h2>
+              <div id="training"></div>
+              <h3 data-i="forge"></h3>
+              <div id="materials"></div>
+              <button id="craft"></button>
+              <h3 data-i="relics"></h3>
+              <div id="relics"></div>
+              <h3 data-i="wardrobe"></h3>
+              <div id="wardrobe" class="choices"></div>
+              <div class="preview">
+                <span id="skill-preview" aria-hidden="true"></span><span id="preview-label"></span>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section id="album" class="page" hidden>
+          <p id="mail-count"></p>
+          <div id="letters"></div>
+        </section>
+        <section id="log" class="page" hidden>
+          <div class="row">
+            <button data-page="notebook" data-i="notebook"></button>
+            <div id="days" class="choices"></div>
+            <small id="hunt-count"></small>
+          </div>
+          <p class="day-summary" id="day-summary"></p>
+          <div id="entries"></div>
+        </section>
+        <section id="notebook" class="page" hidden>
+          <div class="row">
+            <h3 id="note-day"></h3>
+            <button data-page="log" data-i="log"></button>
+          </div>
+          <p id="bond" class="hint"></p>
+          <form id="note-form" class="panel">
+            <textarea id="note-line" maxlength="240" rows="3" required></textarea>
+            <div class="row">
+              <select id="note-hunt"></select
+              ><button id="note-save" type="submit" disabled></button>
+            </div>
+          </form>
+          <label id="breaks" class="row" hidden
+            ><span id="break-label"></span
+            ><select id="interval" disabled></select
+          ></label>
+          <div id="notes"></div>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="lab" aria-labelledby="lab-title">
+      <div class="row">
+        <h2 id="lab-title"></h2>
+        <button id="lab-back" data-i="back"></button>
+      </div>
+      <p id="lab-help" class="hint"></p>
+      <div id="lab-controls"></div>
+      <div id="lab-results"></div>
+    </dialog>
+    <dialog id="print" aria-labelledby="print-place">
+      <div class="replay-heading">
+        <h2 id="print-place"></h2>
+        <button id="close-print" data-i="back"></button>
+      </div>
+      <figure>
+        <img id="print-image" alt="" /><canvas id="print-frame" width="900" height="460" hidden></canvas>
+        <figcaption id="print-note"></figcaption>
+      </figure>
+      <small id="print-date"></small>
+      <p id="print-gear" class="hint"></p>
+      <button id="print-play" hidden></button>
+    </dialog>
+    <dialog id="replay" aria-labelledby="replay-name">
+      <div class="replay-heading">
+        <div>
+          <small id="mode" data-i="replay"></small>
+          <h2 id="replay-name"></h2>
+        </div>
+        <button id="close-replay" data-i="back"></button>
+      </div>
+      <div class="screen">
+        <canvas width="900" height="460"></canvas>
+        <div class="meters"><span id="fish-life"></span><span id="dragon-life"></span></div>
+        <span id="replay-cue"></span>
+      </div>
+      <div class="transport">
+        <button id="playback"></button><button id="rewind" data-i="rewind"></button
+        ><input id="scrub" type="range" min="0" step=".001" /><output id="clock"></output><button id="speed">1×</button>
+      </div>
+      <p id="battle-summary" class="hint"></p>
+      <div class="moments" id="moments"></div>
+    </dialog>
+  </body>
+</html>

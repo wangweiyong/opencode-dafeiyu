@@ -2,7 +2,7 @@
   "name": "@opencode/plugin-dafeiyu",
   "version": "0.1.0",
   "private": true,
-  "description": "Dafeiyu desktop companion and guided learning reader for OpenCode",
+  "description": "Dafeiyu desktop companion, hunting journal and chat for OpenCode",
   "type": "module",
   "exports": {
     "./gui-experimental": "./dist/gui-experimental.cjs"
@@ -12,7 +12,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "node art/pack-beasts.cjs && bun --bun vite build",
+    "build": "bun run script/bundle.js && bun --bun vite build",
     "test": "bun test",
     "typecheck": "bun check --no-script",
     "typecheck:tsc": "tsc --noEmit"

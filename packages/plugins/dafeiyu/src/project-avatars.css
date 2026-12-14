@@ -1,4 +1,0 @@
-[data-slot="project-avatar-surface"][data-variant="gray"]:has(> [data-slot="project-avatar-initial"]:not(:empty)) {
-  --project-avatar-bg: #515e9e;
-  --project-avatar-border: #373d70;
-}

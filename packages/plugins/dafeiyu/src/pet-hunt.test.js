@@ -1,38 +1,24 @@
-import { expect, test } from "bun:test"
-import { runInNewContext } from "node:vm"
+import { huntSpecies, huntSwordForms, recordedSpecies } from "./game/battle/catalog.js"
+import { pilot } from "./game/battle/decisions.js"
+import { TidalHunt } from "./game/battle/duel.js"
+import { huntDepth, huntFishRadius, huntMoveBody } from "./game/battle/field.js"
+import { updateFish } from "./game/battle/hunter.js"
+import { phase, strike } from "./game/battle/impact.js"
+import { updateBoss } from "./game/battle/monster.js"
+import { canEquip, forgeRelic } from "./game/build/loadout.js"
+import { accrue } from "./game/build/training.js"
+import { newCamp, upgradeHuntCamp } from "./game/expedition/camp.js"
+import { recordHunt } from "./game/expedition/departure.js"
+import { expeditionPlan } from "./game/expedition/route.js"
+import { settleHunt } from "./game/expedition/settlement.js"
+import { huntMemories, dailyMemory } from "./game/memory/experience.js"
+import { packLetter, nextRoadsideScene, historicLetters } from "./game/memory/postcards.js"
+import { recordedFrame } from "./game/replay/frames.js"
+import { simulate } from "./game/replay/recording.js"
+import { compareBuilds } from "./game/training/comparison.js"
 
-// The journal loads these as classic scripts, including when opened directly from disk.
-const scripts = await Promise.all(
-  ["pet-sword.js", "pet-hunt-rules.js", "pet-memories.js", "pet-expedition.js"].map((name) =>
-    Bun.file(new URL("../assets/" + name, import.meta.url)).text(),
-  ),
-)
-const {
-  TidalHunt,
-  huntMoveBody,
-  huntDepth,
-  huntSpecies,
-  huntFishRadius,
-  huntSwordForms,
-  newCamp,
-  recordedFrame,
-  settleHunt,
-  upgradeHuntCamp,
-  recordedSpecies,
-  historicLetters,
-  nextRoadsideScene,
-  packLetter,
-  canEquip,
-  huntMemories,
-  dailyMemory,
-  expeditionPlan,
-  recordHunt,
-  forgeRelic,
-} = runInNewContext(
-  scripts.join("\n") +
-    "\n;({TidalHunt,huntMoveBody,huntDepth,huntSpecies,huntFishRadius,huntSwordForms,newCamp,recordedFrame,settleHunt,upgradeHuntCamp,recordedSpecies,historicLetters,nextRoadsideScene,packLetter,canEquip,huntMemories,dailyMemory,expeditionPlan,recordHunt,forgeRelic})",
-  { crypto },
-)
+import { report } from "./game/replay/report.js"
+import { expect, test } from "bun:test"
 
 const gap = (fish, boss, target) =>
   Math.hypot(fish.x - boss.x, (fish.y - boss.y) / huntDepth) - huntSpecies[target].radius - huntFishRadius
@@ -95,7 +81,7 @@ test("a head-on slip rounds the dragon's flank while keeping both bodies apart",
   let nearest = Infinity,
     back = hunt.fish.y
   for (let tick = 0; tick < 26; tick++) {
-    hunt.updateFish(1 / 60, { x: 1, y: 0, action: "slip" })
+    updateFish(hunt, 1 / 60, { x: 1, y: 0, action: "slip" })
     nearest = Math.min(nearest, gap(hunt.fish, hunt.boss, 0))
     back = Math.min(back, hunt.fish.y)
   }
@@ -126,7 +112,7 @@ test("each sword commits its damage once, on the authored contact frame", () => 
     hunt.fish.x = hunt.boss.x - 80
     hunt.fish.y = hunt.boss.y
     for (let tick = 0; tick < form.frames * 2; tick++) {
-      hunt.updateFish(1 / 60, { x: 0, y: 0, action: tick === 0 ? name : "" })
+      updateFish(hunt, 1 / 60, { x: 0, y: 0, action: tick === 0 ? name : "" })
       if (hunt.fish.age < form.impact / 30) expect(hunt.boss.hp).toBe(huntSpecies[0].health)
     }
     expect(hunt.events.filter((event) => event.hit === name)).toHaveLength(1)
@@ -138,20 +124,20 @@ test("a guarded tail sweep powers the riposte and an airborne dodge lets the div
   const hunt = new TidalHunt(newCamp())
   Object.assign(hunt.fish, { x: hunt.boss.x - 82, y: hunt.boss.y })
   Object.assign(hunt.boss, { angle: Math.PI, move: "sweep" })
-  hunt.phase("windup", 0.5)
-  const response = hunt.pilot()
+  phase(hunt, "windup", 0.5)
+  const response = pilot(hunt)
   expect(response.action).toBe("parry")
   for (let i = 0; i < 76; i++) {
-    hunt.updateFish(1 / 60, i === 0 ? response : { x: 0, y: 0, action: "" })
-    hunt.updateBoss(1 / 60)
+    updateFish(hunt, 1 / 60, i === 0 ? response : { x: 0, y: 0, action: "" })
+    updateBoss(hunt, 1 / 60)
   }
   expect(hunt.events.filter((e) => e.guard === "parry")).toHaveLength(1)
   expect(hunt.fish.hp).toBe(hunt.health)
   expect(hunt.events.some((e) => e.hit === "parry")).toBe(true)
   Object.assign(hunt.fish, { action: "vault", age: 0.8 })
   Object.assign(hunt.boss, { move: "dive", target: { x: hunt.fish.x, y: hunt.fish.y } })
-  hunt.phase("active", 0.2)
-  hunt.updateBoss(0.21)
+  phase(hunt, "active", 0.2)
+  updateBoss(hunt, 0.21)
   expect(hunt.fish.hp).toBe(hunt.health)
   expect(hunt.boss.stage).toBe("recover")
 })
@@ -283,36 +269,36 @@ test("secondary actions respect unlocks, duplicates and passive combinations", (
   Object.assign(camp.gear, { reserve: "shield", link: "burst", synergy: "chill", support: "counter" })
   const duel = new TidalHunt(camp)
   Object.assign(duel.boss, { move: "ram", angle: Math.PI, x: 330, y: 230 })
-  duel.phase("active", 0.3)
-  duel.updateFish(1 / 60, { action: "shield", x: 0, y: 0 })
-  duel.updateBoss(1 / 60)
+  phase(duel, "active", 0.3)
+  updateFish(duel, 1 / 60, { action: "shield", x: 0, y: 0 })
+  updateBoss(duel, 1 / 60)
   expect(duel.fish.hp).toBe(duel.health)
-  duel.phase("active", 0.3)
-  duel.updateBoss(1 / 60)
-  duel.strike(10, "blade")
+  phase(duel, "active", 0.3)
+  updateBoss(duel, 1 / 60)
+  strike(duel, 10, "blade")
   expect(duel.boss.hp).toBe(huntSpecies[0].health - 16)
-  duel.strike(10, "blade")
-  duel.strike(10, "blade")
+  strike(duel, 10, "blade")
+  strike(duel, 10, "blade")
   expect(duel.boss.slowUntil).toBeGreaterThan(duel.time)
 })
 
 test("Thunderhorn rests, recharges, discharges, and can be stunned by a wall", () => {
   const duel = new TidalHunt(newCamp())
   duel.boss.charge = 0
-  duel.updateBoss(0.01)
+  updateBoss(duel, 0.01)
   expect(duel.boss.stage).toBe("fatigue")
-  duel.updateBoss(2)
+  updateBoss(duel, 2)
   expect(duel.boss.stage).toBe("recharge")
-  duel.updateBoss(2.4)
-  duel.updateBoss(0.4)
+  updateBoss(duel, 2.4)
+  updateBoss(duel, 0.4)
   expect(duel.boss.move).toBe("surge")
   expect(duel.boss.charge).toBeGreaterThan(0)
-  duel.strike(90, "counter")
+  strike(duel, 90, "counter")
   expect(duel.boss.broken).toBe(true)
   expect(duel.boss.stage).toBe("down")
   Object.assign(duel.boss, { move: "ram", x: 54, angle: Math.PI })
-  duel.phase("active", 0.3)
-  duel.updateBoss(0.02)
+  phase(duel, "active", 0.3)
+  updateBoss(duel, 0.02)
   expect(duel.boss.stage).toBe("down")
   expect(duel.events.at(-1).phase).toBe("wall")
 })
@@ -391,8 +377,8 @@ test("breaking the extra routes' parts stops the chained attack", () => {
     for (const broken of [true, false]) {
       const duel = new TidalHunt({ ...newCamp(), target })
       Object.assign(duel.boss, { move: target === 3 ? "breath" : "dive", broken })
-      duel.phase("active", 0.1)
-      duel.updateBoss(0.11)
+      phase(duel, "active", 0.1)
+      updateBoss(duel, 0.11)
       expect(duel.boss.stage).toBe(broken ? "recover" : "windup")
       if (!broken) expect(duel.boss.move).toBe(target === 3 ? "sweep" : "dive")
     }
@@ -418,11 +404,46 @@ test("counter waits for a real evasion and perfect timing refunds stamina", () =
   Object.assign(camp.gear, { finish: "counter", evade: "slip", link: "refund", style: "duelist" })
   const duel = new TidalHunt(camp)
   Object.assign(duel.boss, { move: "ram", angle: Math.PI, x: 335, y: 230 })
-  duel.phase("active", 0.2)
-  duel.updateFish(1 / 60, { action: "slip", x: 0, y: 1 })
-  expect(duel.pilot().action).not.toBe("counter")
-  duel.updateBoss(1 / 60)
+  phase(duel, "active", 0.2)
+  updateFish(duel, 1 / 60, { action: "slip", x: 0, y: 1 })
+  expect(pilot(duel).action).not.toBe("counter")
+  updateBoss(duel, 1 / 60)
   expect(duel.fish.energy).toBe(84)
   expect(duel.events.at(-1).perfect).toBe(true)
-  expect(duel.pilot().action).toBe("counter")
+  expect(pilot(duel).action).toBe("counter")
+})
+
+test("paired trials reproduce the saved seed without issuing expedition rewards", () => {
+  const camp = newCamp()
+  const tape = simulate(camp, 9901)
+  const before = structuredClone(camp)
+  const gear = { ...tape.gear, evade: "slip", finish: "counter", style: "careful" }
+  const [base, trial] = compareBuilds(tape, gear, 10)
+  expect(base.fights[0]).toEqual(tape)
+  expect(base.fights.map((t) => t.seed)).toEqual(trial.fights.map((t) => t.seed))
+  expect(new Set(base.fights.map((t) => t.seed)).size).toBe(10)
+  const stats = report(tape)
+  expect(stats.mistake.action).toBe("charge")
+  expect(stats.mistake.move).toBe("ram")
+  expect(stats.mistake.start).toBeCloseTo(0.9)
+  expect(stats.mistake.end - stats.mistake.start).toBeCloseTo(1.15)
+  expect(stats.lastHit.fallen).toBe(true)
+  expect(stats.lastHit.energy).toBeGreaterThanOrEqual(0)
+  expect(tape.duration).toBe(6.867)
+  expect(tape.events.find((e) => e.interrupted)?.time).toBeCloseTo(2.05)
+  expect(trial.fights[0].frames.at(-1).boss.hp).toBe(20)
+  expect(trial.fights[0].events.find((e) => e.part)?.time).toBeCloseTo(6.6)
+  const win = simulate({ ...camp, vitality: 2, gear: { ...gear, finish: "pierce" } }, 9901)
+  expect([win.duration, win.frames.at(-1).fish.hp, win.hp]).toEqual([17.05, 59, 109])
+  expect(camp).toEqual(before)
+})
+
+test("training counts awake time and ignores offline gaps", () => {
+  const camp = { ...newCamp(), lastTick: 0, xp: 119 }
+  accrue(camp, 3600000, 3600000)
+  expect(camp.xp).toBe(119)
+  accrue(camp, 3600000, 3660000)
+  expect([camp.xp, camp.dew, camp.coins]).toEqual([120, 9, 4])
+  accrue(camp, 3600000, 4000000)
+  expect(camp.xp).toBe(120)
 })
