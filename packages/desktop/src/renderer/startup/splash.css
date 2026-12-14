@@ -1,3 +1,8 @@
+[data-component="startup-art"] {
+  background: #06090f;
+  cursor: pointer;
+}
+
 [data-component="first-launch-splash"] path {
   /* Outline paths use a normalized length so the drawing scales with the wordmark. */
   stroke-dasharray: 1;

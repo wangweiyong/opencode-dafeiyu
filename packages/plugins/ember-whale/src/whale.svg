@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 900" width="1600" height="900">
+  <title>OpenCode // Ember Whale</title>
+  <defs>
+    <radialGradient id="cold">
+      <stop stop-color="#243952"/><stop offset=".54" stop-color="#0f1a2a"/><stop offset="1" stop-color="#06090f"/>
+    </radialGradient>
+    <radialGradient id="warm">
+      <stop stop-color="#ae3a18"/><stop offset=".4" stop-color="#55201e"/><stop offset=".74" stop-color="#1b101c"/><stop offset="1" stop-color="#06090f"/>
+    </radialGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#e35721"/><stop offset=".58" stop-color="#7c2314" stop-opacity=".55"/><stop offset="1" stop-color="#aa3416" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="armor" x2=".72" y2="1">
+      <stop stop-color="#263449"/><stop offset=".52" stop-color="#131e30"/><stop offset="1" stop-color="#0b121f"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#8393ab"/><stop offset=".42" stop-color="#273347"/><stop offset=".7" stop-color="#708098"/><stop offset="1" stop-color="#283144"/>
+    </linearGradient>
+    <radialGradient id="ivory" cx=".37" cy=".42" r=".68">
+      <stop stop-color="#fff"/><stop offset=".58" stop-color="#e5eaf2"/><stop offset="1" stop-color="#647187"/>
+    </radialGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#4e160b"/><stop offset=".45" stop-color="#fd6723"/><stop offset="1" stop-color="#ffb76b"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#eeffff" stop-opacity="0"/><stop offset=".5" stop-color="#eeffff"/><stop offset="1" stop-color="#eeffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1="0" y1="0" x2=".9" y2=".3">
+      <stop stop-color="#ff7734" stop-opacity=".35"/><stop offset="1" stop-color="#f14a1e" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 8L8 0M-1 1L1 -1M7 9L9 7" stroke="#c6dcff" opacity=".09" stroke-width=".8"/>
+    </pattern>
+    <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 0H4" stroke="#000" stroke-width="1.4" opacity=".22"/>
+    </pattern>
+    <pattern id="matrix" width="13" height="13" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#7c8da4" opacity=".22"/>
+    </pattern>
+    <filter id="glow" x="-60%" width="220%" y="-60%" height="220%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="bloom" x="-80%" width="260%" y="-90%" height="280%">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+    <path id="whale" d="M735 183Q796 144 856 144Q881 146 864 168Q841 206 878 238L957 306Q983 325 997 302Q1003 291 989 281C953 257 948 207 973 159Q986 133 995 167C1006 201 1046 195 1056 246C1083 212 1129 238 1161 195Q1180 172 1174 211C1166 253 1142 292 1083 302Q1043 308 1036 339C1023 415 998 480 946 532Q1022 553 1008 580Q993 611 884 587C777 656 602 644 522 541C465 470 445 368 490 282Q554 172 735 183Z"/>
+    <path id="jaw" d="M496 357Q500 289 600 351L637 433L675 382L696 452L729 405L754 475L787 431C794 508 821 546 868 570C769 629 619 609 548 528Q484 457 496 357Z"/>
+    <clipPath id="shell"><use xlink:href="#whale"/></clipPath>
+    <path id="bolt" d="M671 206L703 278L667 313L716 373"/>
+    <path id="eye" d="M813 352Q863 325 920 334C927 397 851 408 813 352Z"/>
+    <g id="cracks" fill="none" stroke-linejoin="bevel" stroke-linecap="round">
+      <path pathLength="1" stroke-width="4.4" d="M856 372L823 381L829 394L800 414L804 428L782 439L768 474L744 479L735 493L686 516L678 532L646 546L628 569"/>
+      <path pathLength="1" stroke-width="3" d="M908 369L940 357L951 339L976 334L992 318L1026 302L1042 289L1030 267L1054 253L1044 239L1076 218"/>
+      <path pathLength="1" stroke-width="3" d="M873 389L882 418L868 447L883 459L869 487L884 504L877 534M869 346L876 321L859 297L866 272L852 247L860 236L844 212"/>
+      <path pathLength="1" stroke-width="2.2" d="M829 350L791 330L784 315L753 307L770 291L753 278L758 263L735 251L740 236L720 215M868 448L902 462L915 486M823 383L810 363L787 358M830 398L853 401L865 414M800 415L759 421L751 431M748 476L753 496L698 520M1038 276L1013 269L1002 256M882 421L895 404L902 381M864 269L836 279L825 300M751 306L736 322L727 323"/>
+      <path pathLength="1" stroke-width="3.4" d="M609 490L590 474L599 461L577 445L588 432L566 416L572 403L553 385"/>
+      <path pathLength="1" stroke-width="1.8" d="M579 443L563 454L559 473M568 420L557 430M755 280L731 273L720 282M871 322L847 315L833 328M938 356L975 371L980 388M904 378L928 394L940 427M690 513L661 510L648 496M777 451L801 443L819 465M994 317L1014 324L1022 348"/>
+    </g>
+    <g id="dust" fill="#ffe0bb">
+      <circle cx="171" cy="120" r="1.6"/><circle cx="87" cy="447" r="1"/><circle cx="251" cy="587" r="1.6"/>
+      <circle cx="384" cy="406" r="2"/><circle cx="468" cy="180" r="1"/><circle cx="733" cy="111" r="1.4"/>
+      <circle cx="1082" cy="137" r="1.6"/><circle cx="1094" cy="561" r="2"/><circle cx="1434" cy="593" r="1"/>
+      <circle cx="1010" cy="689" r="1"/><circle cx="1179" cy="757" r="1.4"/><circle cx="519" cy="641" r="1"/>
+      <circle cx="1248" cy="431" r="1.6"/><circle cx="836" cy="657" r="1.6"/><circle cx="516" cy="320" r="1.4"/>
+    </g>
+    <g id="ray" stroke="#ffb47c" stroke-width="1.5">
+      <path d="M829 102V34M832 105V92M833 635V730M1151 370H1222M549 370H414"/>
+    </g>
+  </defs>
+  <style>
+    text { font-family: "Consolas", "Microsoft YaHei", monospace; fill: #dae3ed; letter-spacing: 2px }
+    .small { font-size: 13px; fill: #95a3b5 }
+    .amber { fill: #ff8745 }
+    .status { font-size: 30px; font-weight: 700; letter-spacing: 3px }
+    .phase { animation: phase var(--hold) linear var(--start) both }
+    .late { animation: wake 1.1s ease-out 6.9s both }
+    .finish { animation: wake .65s ease-out 11.4s both }
+    .scan { animation: scan 1.7s ease-in-out 1.26s both }
+    .sweep { transform-origin: 855px 368px; animation: wake .8s 3.9s both, turn 6.6s linear 3.9s infinite }
+    .surface { animation: surface 3s ease-out both }
+    .sigil { animation: wake .68s .3s both }
+    .iris { transform-origin: 867px 361px; animation: open .34s cubic-bezier(.1,.8,.4,1.4) 3.34s both }
+    .veins { stroke-dasharray: 1; animation: etch .93s ease-out 3.71s both }
+    .debris { transform-origin: 855px 368px; animation: scatter 2.6s cubic-bezier(.18,.65,.3,1) 3.93s both }
+    .pulse { transform-origin: 838px 370px; animation: pulse 1.5s ease-out 9.91s both }
+    .wave { transform-origin: 838px 394px; animation: pulse 1.18s ease-out 10.04s both }
+    .ring { transform-origin: 838px 370px; animation: pulse 1.2s ease-out 3.9s both }
+    .logo { animation: title .85s cubic-bezier(.18,.7,.16,1) 12s both }
+    .particles { animation: drift 9s ease-in-out infinite alternate }
+    .level { transform-origin: 78px 763px; animation: charge 12.5s ease-in-out both }
+    .hot { animation: breathe 2.2s ease-in-out infinite alternate }
+    .beam { animation: laser .8s 3.1s both }
+    .orbit { transform-origin: 838px 370px; animation: turn 22s linear infinite }
+    @keyframes surface { 0% {opacity:.06} 42% {opacity:.46} 100% {opacity:1} }
+    @keyframes phase { 0%,100% {opacity:0} 12%,86% {opacity:1} }
+    @keyframes wake { from {opacity:0} to {opacity:1} }
+    @keyframes turn { from {transform:rotate(-120deg)} to {transform:rotate(240deg)} }
+    @keyframes scan { 0% {transform:translateY(42px);opacity:0} 20%,83% {opacity:1} 100% {transform:translateY(785px);opacity:0} }
+    @keyframes open { 0% {opacity:0;transform:scaleY(.01)} 100% {opacity:1;transform:scaleY(1)} }
+    @keyframes etch { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+    @keyframes scatter { 0% {transform:scale(.25) rotate(-18deg);opacity:0} 22% {opacity:1} 100% {transform:scale(1.31) rotate(12deg) translateY(74px);opacity:0} }
+    @keyframes pulse { 0% {opacity:0;transform:scale(.16)} 16% {opacity:1} 100% {opacity:0;transform:scale(1.7)} }
+    @keyframes drift { from {transform:translateY(21px);opacity:.22} to {transform:translateY(-25px);opacity:.74} }
+    @keyframes title { from {opacity:0;transform:translateY(18px)} to {opacity:1;transform:translateY(0)} }
+    @keyframes charge { 0% {transform:scaleX(.02)} 29% {transform:scaleX(.29)} 41% {transform:scaleX(.7)} 84% {transform:scaleX(.8)} 100% {transform:scaleX(1)} }
+    @keyframes breathe { from {opacity:.55} to {opacity:1} }
+    @keyframes laser { 0%,100% {opacity:0} 39% {opacity:.9} }
+    @media (prefers-reduced-motion:reduce) {
+      * { animation:none!important }
+      .debris,.scan,.pulse,.wave,.beam,.ring,.phase,.sweep { opacity:0 }
+    }
+  </style>
+
+  <rect width="1600" height="900" fill="#06090f"/>
+  <ellipse cx="800" cy="399" rx="800" ry="520" fill="url(#cold)"/>
+  <ellipse class="late" cx="800" cy="394" rx="810" ry="533" fill="url(#warm)"/>
+  <g class="finish"><ellipse class="hot" cx="805" cy="408" rx="653" ry="486" fill="url(#haze)"/></g>
+  <g opacity=".75"><path class="sweep" d="M855 368L855 -172A540 540 0 0 1 1388 283Z" fill="url(#sweep)"/></g>
+  <g fill="url(#matrix)"><rect x="251" y="143" width="50" height="290"/><rect x="1299" y="143" width="50" height="290"/></g>
+  <g class="particles"><use xlink:href="#dust"/><use xlink:href="#dust" transform="rotate(180 800 450)"/></g>
+  <g fill="none" stroke-width="1" opacity=".21" stroke="#859cba">
+    <path d="M428 381H1172M800 81V691" stroke-dasharray="2 12"/>
+    <circle cx="800" cy="381" r="304" stroke-dasharray="1 13" stroke-width="4"/>
+    <path d="M412 381h20m-10 -10v20M1168 381h20m-10 -10v20M790 82h20M790 680h20"/>
+  </g>
+  <g class="late" fill="none" stroke="#ff8f51">
+    <circle class="orbit" cx="838" cy="370" r="262" opacity=".37" stroke-dasharray="2 12"/>
+    <circle class="orbit" cx="838" cy="370" r="270" opacity=".23" stroke-dasharray="135 212 38 310 25 150"/>
+  </g>
+
+  <g class="surface">
+    <use xlink:href="#whale" fill="#03060e" transform="translate(0 11)" filter="url(#bloom)"/>
+    <use xlink:href="#whale" fill="url(#armor)" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#whale" fill="url(#mesh)"/>
+    <use xlink:href="#jaw" fill="url(#ivory)"/>
+    <path d="M758 191Q716 251 746 347Q785 350 794 383L795 460M992 302L1022 327L996 424M943 532Q905 517 883 483M497 344Q550 212 733 201M1006 304Q1025 290 1055 290" fill="none" stroke="#9eb3c8" opacity=".18" stroke-width="2"/>
+    <use xlink:href="#whale" class="late" fill="#0d0c17" fill-opacity=".92" stroke="#bb572d" stroke-width="1.8"/>
+    <use xlink:href="#jaw" class="late" fill="#333341" opacity=".74"/>
+    <use xlink:href="#whale" fill="none" stroke="#abc4e8" stroke-dasharray="1 16" stroke-width="2" opacity=".55"/>
+  </g>
+
+  <g class="sigil" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M612 334L749 248" stroke="#d5dfe8" stroke-width="7"/>
+    <use xlink:href="#bolt" stroke="#090d17" stroke-width="24"/>
+    <use xlink:href="#bolt" stroke="#fff" stroke-width="16"/>
+    <use xlink:href="#bolt" stroke="#ed5418" stroke-width="7"/>
+    <g class="finish">
+      <use xlink:href="#bolt" stroke="#f8430c" stroke-width="16" filter="url(#glow)"/>
+      <use xlink:href="#bolt" stroke="#ff7625" stroke-width="13"/>
+      <use xlink:href="#bolt" stroke="#ffcf92" stroke-width="3"/>
+    </g>
+  </g>
+  <g class="scan">
+    <rect x="38" y="-13" width="1524" height="26" fill="url(#beam)" opacity=".6" filter="url(#glow)"/>
+    <rect x="30" y="-1" width="1540" height="2" fill="url(#beam)"/>
+  </g>
+  <g class="beam">
+    <path d="M45 356H1560" stroke="#fd5e1f" stroke-width="10" filter="url(#glow)"/>
+    <path d="M65 356H1540" stroke="#ff9b59" stroke-width="1.5"/>
+  </g>
+  <g clip-path="url(#shell)">
+    <g class="veins">
+      <use xlink:href="#cracks" stroke="#f65615" filter="url(#glow)" stroke-width="6"/>
+      <use xlink:href="#cracks" stroke="#ff7326"/>
+      <use xlink:href="#cracks" class="finish" stroke="#ffcb84"/>
+    </g>
+  </g>
+  <g class="iris">
+    <ellipse cx="866" cy="362" rx="75" ry="31" fill="#ff5516" filter="url(#bloom)" class="hot"/>
+    <use xlink:href="#eye" fill="url(#lens)"/>
+    <use xlink:href="#eye" fill="#ff3812" class="finish"/>
+    <path d="M865 341Q855 362 865 385Q874 361 865 341" fill="#2e0b10"/>
+    <path d="M816 353Q859 336 918 335" fill="none" stroke="#ffb270" stroke-width="2.5"/>
+    <path d="M850 382Q863 388 886 382" stroke="#ffe584" stroke-width="2" fill="none"/>
+  </g>
+  <circle cx="838" cy="370" r="197" class="ring" stroke="#ffb863" fill="none" stroke-width="2"/>
+  <g class="debris" stroke="#ff8443" stroke-width="1.6" fill="#c24514" fill-opacity=".34">
+    <path d="M624 282l27 -8 6 15 -22 12Z M750 185l20 9 -9 23 -18 -12Z M915 131l14 8 -12 17 -9 -5Z M997 252l29 -13 5 17 -24 9Z M1067 455l13 -18 16 28 -11 5Z M643 529l11 5 -4 14 -18 -9Z M801 610l34 11 -6 13 -31 -6Z M900 478l28 -19 8 21 -23 8Z M515 386l14 -9 4 27Z M1135 287l25 -13 8 16 -18 13Z"/>
+    <use xlink:href="#dust" transform="translate(430 162) scale(.53)" stroke-width="6"/>
+  </g>
+  <g class="pulse" fill="none" stroke="#ffb16d">
+    <circle cx="838" cy="370" r="213" stroke-width="2"/>
+    <circle cx="838" cy="370" r="225" stroke-dasharray="3 10"/>
+    <use xlink:href="#ray"/><use xlink:href="#ray" transform="rotate(22.5 838 370)"/>
+    <use xlink:href="#ray" transform="rotate(45 838 370)"/><use xlink:href="#ray" transform="rotate(67.5 838 370)"/>
+    <ellipse cx="838" cy="370" rx="252" ry="193" fill="url(#haze)" stroke="none"/>
+  </g>
+  <g class="wave" stroke="#ffbd78" fill="none">
+    <ellipse cx="838" cy="394" rx="336" ry="68" stroke-width="9" filter="url(#glow)"/>
+    <ellipse cx="838" cy="394" rx="336" ry="68" stroke-width="1.6"/>
+  </g>
+  <!-- Instrument frame and phase cues -->
+  <g stroke="#b6cada" fill="none" opacity=".46">
+    <path d="M42 74V42H74M1526 42H1558V74M42 826V858H74M1526 858H1558V826"/>
+    <path d="M74 57H204M1396 57H1526M78 763H326M1282 763H1526" opacity=".38"/>
+    <path d="M42 406V489M1558 406V489" stroke-width="5" stroke-dasharray="1 7"/>
+  </g>
+  <g class="small">
+    <rect x="79" y="78" width="6" height="6" fill="#ff8443"/>
+    <text x="98" y="86">OPENCODE <tspan class="amber">//</tspan> EW–01</text>
+    <text x="1520" y="86" text-anchor="end" opacity=".65">V.01  /  Δ  08</text>
+    <g transform="translate(1370 309)" opacity=".8">
+      <path d="M0 0h150M0 30h150M0 60h150M0 90h150M0 120h150" stroke="#93abc4" opacity=".25"/>
+      <text x="0" y="20">θ</text><text x="150" y="20" text-anchor="end">+ 07.06°</text>
+      <text x="0" y="50">λ</text><text x="150" y="50" text-anchor="end">486 NM</text>
+      <text x="0" y="80">ΔT</text><text x="150" y="80" text-anchor="end">16.67 MS</text>
+      <text x="0" y="110">PWR</text>
+      <path d="M72 105H103" stroke="#6985a0" stroke-width="10" stroke-dasharray="5 3"/>
+      <path d="M104 105H150" class="late" stroke="#f87934" stroke-width="10" stroke-dasharray="5 3"/>
+    </g>
+    <text x="1520" y="806" text-anchor="end">[ ESC ]</text>
+    <path d="M80 800h240" stroke="#506072" stroke-width="7" stroke-dasharray="2 6"/>
+    <path class="level" d="M80 800h240" stroke="#ff8745" stroke-width="7" stroke-dasharray="2 6"/>
+    <g class="phase" style="--start:0s;--hold:1.45s">
+      <text x="78" y="683" class="amber">00 / STANDBY</text><text x="78" y="733" class="status">深层休眠</text>
+    </g>
+    <g class="phase" style="--start:1.38s;--hold:2.05s">
+      <text x="78" y="683" class="amber">01 / DETECTION</text><text x="78" y="733" class="status">信号接入</text>
+    </g>
+    <g class="phase" style="--start:3.35s;--hold:3.79s">
+      <text x="78" y="683" class="amber">02 / OVERLOAD</text><text x="78" y="733" class="status">结构过载</text>
+    </g>
+    <g class="phase" style="--start:7.02s;--hold:2.34s">
+      <text x="78" y="683" class="amber">03 / ASSIMILATION</text><text x="78" y="733" class="status">核心接管</text>
+    </g>
+    <g class="phase" style="--start:9.25s;--hold:3.04s">
+      <text x="78" y="683" class="amber">04 / RELEASE</text><text x="78" y="733" class="status">全功率释放</text>
+    </g>
+  </g>
+  <g class="logo" text-anchor="middle">
+    <text x="800" y="752" font-size="28" font-weight="700" style="letter-spacing:6px">OPENCODE <tspan fill="#a59493">//</tspan><tspan class="amber"> EMBER WHALE</tspan></text>
+    <path d="M638 781H746M854 781H962" stroke="#8e5a46"/>
+    <path d="M767 781h66" stroke="#ff8f37" stroke-width="4" stroke-dasharray="6 4"/>
+    <path d="M767 781h66" stroke="#f65b28" stroke-width="8" filter="url(#glow)"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#grain)"/>
+</svg>

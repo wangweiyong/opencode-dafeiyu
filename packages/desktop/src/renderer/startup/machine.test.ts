@@ -64,6 +64,18 @@ const mounted: StartupEvent[] = [
 ]
 
 describe("desktop startup", () => {
+  test("plugin art holds only the reveal and can finish before or after the app is ready", () => {
+    const playing = transitionStartup(start().state, { type: "art.started" }).state
+    const ready = [...mounted, { type: "tabs.ready" } as const]
+    const waiting = replay(ready, playing).state
+    expect(waiting.status).toBe("hydrating")
+    expect(transitionStartup(waiting, { type: "drawing.ended" }).state.status).toBe("fading")
+    expect(replay([{ type: "drawing.ended" }, ...ready], playing).state.status).toBe("fading")
+    expect(replay([{ type: "art.started" }, ...ready], start({ reducedMotion: true }).state).state.status).toBe("revealed")
+    const first = start({ firstLaunch: true }).state
+    expect(transitionStartup(first, { type: "art.started" }).state).toBe(first)
+  })
+
   test("shows the error page when the local server never answers", () => {
     const result = replay([
       { type: "theme.applied" },

@@ -1,10 +1,12 @@
 import { Wordmark } from "@opencode/ui/wordmark"
 import type { Platform } from "@opencode/app/desktop"
-import { onCleanup, onMount, Show } from "solid-js"
+import { createSignal, onCleanup, onMount, Show } from "solid-js"
 import appIcon from "../../../icons/dafeiyu.png"
 import "./splash.css"
 
 export function LoadingSplash(props: {
+  allowArt: boolean
+  onArtStart: () => void
   deep: boolean
   firstLaunch: boolean
   platform: Platform
@@ -12,6 +14,54 @@ export function LoadingSplash(props: {
   onDrawStart: () => void
   onDrawEnd: () => void
 }) {
+  const [art, setArt] = createSignal<string>()
+
+  onMount(() => {
+    if (!props.allowArt) return
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+
+    if (motion.matches) return
+
+    const key = "opencode.desktop.startup-art"
+    let timer: number | undefined
+    const finish = () => props.onDrawEnd()
+
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !art()) return
+
+      event.preventDefault()
+      event.stopPropagation()
+      finish()
+    }
+
+    const play = () => {
+      const image = localStorage.getItem(key)
+
+      if (!image?.startsWith("data:image/svg+xml;charset=utf-8,")) return
+
+      window.removeEventListener(key, play)
+      props.onArtStart()
+      setArt(image)
+      timer = window.setTimeout(finish, 21000)
+      window.addEventListener("keydown", escape, true)
+      motion.addEventListener("change", finish)
+    }
+
+    // Consume the previous launch's image once. An installed plugin refreshes it on activation.
+    play()
+
+    if (art()) localStorage.removeItem(key)
+
+    if (!art()) window.addEventListener(key, play)
+
+    onCleanup(() => {
+      clearTimeout(timer)
+      window.removeEventListener(key, play)
+      window.removeEventListener("keydown", escape, true)
+      motion.removeEventListener("change", finish)
+    })
+  })
   onMount(() => {
     if (!props.drawingPaused) return
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -57,7 +107,22 @@ export function LoadingSplash(props: {
             "bg-v2-background-bg-base": !props.deep,
           }}
         >
-          <img src={appIcon} alt="" class="size-16 object-contain" />
+          <Show when={art()} fallback={<img src={appIcon} alt="" class="size-16 object-contain" />}>
+            {(image) => (
+              <img
+                src={image()}
+                alt=""
+                class="size-full object-contain"
+                draggable={false}
+                data-component="startup-art"
+                onPointerDown={props.onDrawEnd}
+                onError={() => {
+                  setArt(undefined)
+                  props.onDrawEnd()
+                }}
+              />
+            )}
+          </Show>
         </div>
       }
     >

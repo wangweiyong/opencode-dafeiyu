@@ -1,0 +1,25 @@
+{
+  "name": "@opencode/plugin-ember-whale",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Animated mechanical whale startup art for OpenCode Desktop",
+  "exports": {
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": ["dist/gui-experimental.cjs", "README.md"],
+  "scripts": {
+    "build": "bun --bun vite build",
+    "typecheck": "bun check --no-script",
+    "typecheck:tsc": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "^2.0.27 || ^0.0.0-dev"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "workspace:*",
+    "@typescript/native": "npm:typescript@7.1.0-beta",
+    "vite": "catalog:",
+    "vite-plugin-solid": "catalog:"
+  }
+}

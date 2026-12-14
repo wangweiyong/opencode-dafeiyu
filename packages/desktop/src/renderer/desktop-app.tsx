@@ -170,6 +170,8 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
             }}
           >
             <LoadingSplash
+              allowArt={!settingsWindow && bootstrap.firstLaunchPending === false}
+              onArtStart={() => startup.dispatch({ type: "art.started" })}
               firstLaunch={selectFirstLaunchSplash(startup.state())}
               deep={selectSplashDeep(startup.state())}
               platform={platform}

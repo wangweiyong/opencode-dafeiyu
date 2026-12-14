@@ -18,7 +18,7 @@ export type StartupTimer = "sidecar" | "hydration" | "fade"
 
 export type LocaleGate = { readonly settled: false } | { readonly settled: true; readonly value: Locale | undefined }
 
-/** Only the first-launch onboarding preview (`OPENCODE_TEST_ONBOARDING` on `/`) waits for the wordmark to draw. */
+/** The onboarding preview waits for focus. A returning window can play cached plugin art immediately. */
 export type DrawingPhase = "not-needed" | "pending" | "running" | "done"
 
 /**
@@ -93,6 +93,7 @@ export type StartupEvent =
   | { readonly type: "onboarding.settled" }
   | { readonly type: "tabs.ready" }
   | { readonly type: "drawing.started" }
+  | { readonly type: "art.started" }
   | { readonly type: "drawing.ended" }
   | { readonly type: "overlay.transition-ended" }
   | { readonly type: "sidecar.timed-out" }
@@ -229,6 +230,11 @@ function step(state: StartupState, event: StartupEvent): StartupTransition {
 
   // Once the app shows, a late startup failure must not replace the working window with the error page.
   if (event.type === "startup.failed") return fail(state, { error: event.error })
+
+  if (event.type === "art.started")
+    return state.firstLaunch === false && !state.reducedMotion && state.drawing === "not-needed"
+      ? to({ ...state, drawing: "running" })
+      : unchanged(state)
 
   if (event.type === "drawing.started")
     return state.drawing === "pending" ? to({ ...state, drawing: "running" }) : unchanged(state)
