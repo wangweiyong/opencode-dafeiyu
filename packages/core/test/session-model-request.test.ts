@@ -1,11 +1,95 @@
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
+import { decode } from "fast-png"
+import { GifWriter } from "omggif"
 import { Message, ToolMessage, ToolResultPart, Media, UserMessage, TextPart } from "@opencode/ai/effect"
 import { boundMedia, unsupportedParts } from "@opencode/core/session/model-request"
 
 const capabilities = (input: string[]) => ({ tools: true, input, output: ["text"] })
 
 describe("SessionModelRequest.unsupportedParts", () => {
+  test("composites GIF patches in order for static-only providers and preserves the original for others", () => {
+    const bytes = Buffer.alloc(512)
+    const gif = new GifWriter(bytes, 2, 1, { palette: [0xff0000, 0x00ff00] })
+    gif.addFrame(0, 0, 2, 1, [0, 0], { delay: 5 })
+    gif.addFrame(1, 0, 1, 1, [1], { delay: 10, disposal: 3 })
+    gif.addFrame(0, 0, 1, 1, [1], { delay: 3, disposal: 2 })
+    gif.addFrame(1, 0, 1, 1, [1], { delay: 2 })
+    const data = bytes.subarray(0, gif.end())
+    const input = [Message.user({ type: "media", media: Media.bytes(data, "image/png"), filename: "run.gif" })]
+    const vision = capabilities(["text", "image"])
+    const content = unsupportedParts(input, vision, "openai")[0]!.content
+    expect(content[0]).toEqual(
+      TextPart.make(
+        "Animated GIF (4 of 4 frames, 200 ms), in order: #1 at 0 ms, #2 at 50 ms, #3 at 150 ms, #4 at 180 ms.",
+      ),
+    )
+    const red = [255, 0, 0, 255]
+    const green = [0, 255, 0, 255]
+    expect(
+      content.slice(1).map((part) => {
+        if (part.type !== "media" || part.media.source.type !== "base64") throw new Error("Expected inline PNG")
+        expect(part.media.mediaType).toBe("image/png")
+        return Array.from(decode(Buffer.from(part.media.source.data, "base64")).data)
+      }),
+    ).toEqual([
+      [...red, ...red],
+      [...red, ...green],
+      [...green, ...red],
+      [0, 0, 0, 0, ...green],
+    ])
+    expect(unsupportedParts(input, vision, "other")[0]?.content).toMatchObject([
+      { type: "media", media: { mediaType: "image/gif", source: { data } } },
+    ])
+    expect(unsupportedParts(input, capabilities(["text"]), "openai")[0]?.content).toEqual([
+      TextPart.make('ERROR: Cannot read "run.gif" (this model does not support image input). Inform the user.'),
+    ])
+  })
+
+  test("expands tool GIFs within their result and leaves single-frame GIFs alone", () => {
+    const bytes = Buffer.alloc(2048)
+    const gif = new GifWriter(bytes, 1, 1, { palette: [0, 0xffffff] })
+    gif.addFrame(0, 0, 1, 1, [0])
+    const still = bytes.toString("base64", 0, gif.end())
+    for (let i = 1; i < 40; i++) gif.addFrame(0, 0, 1, 1, [i % 2], { delay: 1 })
+    const data = bytes.toString("base64", 0, gif.end())
+    const input = [
+      Message.user({ type: "media", media: Media.base64(still, "image/gif") }),
+      Message.tool(
+        ToolResultPart.make({
+          id: "call_1",
+          name: "read",
+          result: {
+            type: "content",
+            value: [
+              { type: "text", text: "before" },
+              { type: "file", uri: `data:image/gif;base64,${data}`, mime: "image/gif", name: "run.gif" },
+              { type: "text", text: "after" },
+            ],
+          },
+        }),
+      ),
+    ]
+    const vision = capabilities(["image"])
+    expect(unsupportedParts(input, vision, "other")).toBe(input)
+    const result = unsupportedParts(input, vision, "openai")
+    expect(result[0]).toBe(input[0])
+    const tool = result[1]?.content[0]
+    if (tool?.type !== "tool-result" || tool.result.type !== "content") throw new Error("Expected tool content")
+    const items = tool.result.value
+    expect(items).toHaveLength(35)
+    expect(items[0]).toEqual({ type: "text", text: "before" })
+    expect(items[1]).toMatchObject({ text: expect.stringContaining("32 of 40 frames") })
+    expect(items[2]).toMatchObject({
+      type: "file",
+      mime: "image/png",
+      name: "run-frame-1.png",
+      uri: expect.stringMatching(/^data:image\/png;base64,iVBOR/),
+    })
+    expect(items.at(-2)).toMatchObject({ name: "run-frame-40.png" })
+    expect(items.at(-1)).toEqual({ type: "text", text: "after" })
+  })
+
   test("replaces unsupported user media with a visible error", () => {
     const messages = unsupportedParts(
       [

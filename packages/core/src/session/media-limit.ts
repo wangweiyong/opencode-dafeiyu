@@ -20,6 +20,9 @@ export interface Bounds {
 }
 
 export interface Interface {
+  /** Routes that explicitly rejected animated GIFs receive static frames on subsequent requests. */
+  readonly splitGif: (resolved: SessionRunnerModel.Resolved) => boolean
+  readonly rejectAnimatedGif: (resolved: SessionRunnerModel.Resolved) => void
   /** Returns learned per-route and per-session media caps, or undefined when none apply. */
   readonly bounds: (sessionID: SessionSchema.ID, resolved: SessionRunnerModel.Resolved) => Bounds | undefined
   /** Records a provider media-count rejection; returns true when the retry will send fewer items. */
@@ -57,6 +60,10 @@ const MAX_COUNT_PATTERNS: ReadonlyArray<RegExp> = [
 ]
 
 const SCOPED_CAP_PATTERN = /\bper (?:turn|message)\b/i
+
+export const rejectsAnimation = (message: string) =>
+  /\banimated (?:images?|gifs?) (?:(?:are|is) )?(?:not supported|unsupported)\b/i.test(message) ||
+  /\b(?:does not support|unsupported) animated (?:images?|gifs?)\b/i.test(message)
 
 /** Extracts which media kind(s) and optional numeric cap a provider media-limit error reported. */
 export const parseMediaCountLimit = (
@@ -105,6 +112,7 @@ const routeKey = (resolved: SessionRunnerModel.Resolved) =>
   `${resolved.ref.providerID}/${resolved.ref.id}/${typeof resolved.model.api.baseURL === "string" ? resolved.model.api.baseURL : ""}`
 
 export const layer = Layer.sync(Service, () => {
+  const staticImages = new Set<string>()
   const routeCounts = new Map<string, Partial<Record<MediaKind, Window>>>()
   const sessions = new Map<SessionSchema.ID, Map<string, Bounds>>()
 
@@ -115,6 +123,10 @@ export const layer = Layer.sync(Service, () => {
   }
 
   return Service.of({
+    splitGif: (resolved) => staticImages.has(routeKey(resolved)),
+    rejectAnimatedGif: (resolved) => {
+      staticImages.add(routeKey(resolved))
+    },
     bounds: (sessionID, resolved) => {
       const key = routeKey(resolved)
       const session = sessions.get(sessionID)?.get(key)

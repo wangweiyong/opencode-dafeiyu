@@ -30,7 +30,7 @@ export type Outcome = Data.TaggedEnum<{
   }
   RecoverFull: {}
   Compacted: {}
-  TrimMedia: {}
+  RetryMedia: {}
   RequireSignature: {}
   OutputLimit: { readonly needsContinuation: boolean }
 }>
@@ -61,7 +61,7 @@ interface Input {
   readonly endsTurnTool?: string
   /** The runner owns compaction policy; the attempt invokes it only before durable output. */
   readonly recoverOverflow: Effect.Effect<boolean>
-  /** Tightens learned media bounds after a media-limit or payload-too-large rejection before durable output. */
+  /** Adapts media to a provider rejection before durable output. */
   readonly recoverMedia?: (failure: AIError, request: LLMRequest) => Effect.Effect<boolean>
   /** Records that the route rejects empty thinking signatures, so the retry drops unsigned thinking. */
   readonly recoverSignature: Effect.Effect<boolean>
@@ -253,17 +253,16 @@ export const make = Effect.gen(function* () {
         if (
           !recorded.outputStarted &&
           streamFailure instanceof AIError &&
-          (streamFailure.reason._tag === "MediaLimit" || streamFailure.reason._tag === "PayloadTooLarge") &&
           input.recoverMedia !== undefined &&
           (yield* restore(input.recoverMedia(streamFailure, input.prepared.request)))
         ) {
-          yield* Effect.logWarning("provider rejected request media; trimming older media and retrying", {
+          yield* Effect.logWarning("provider rejected request media; adapting media and retrying", {
             sessionID: input.sessionID,
             model: input.model.ref,
             kind: legacyNames(streamFailure.reason).kind,
             message: streamFailure.message,
           })
-          return Outcome.TrimMedia()
+          return Outcome.RetryMedia()
         }
 
         if (

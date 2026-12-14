@@ -4233,6 +4233,50 @@ describe("SessionRunnerLLM", () => {
     })
   })
 
+  scenario("learns to split animated GIFs on rejection without rewriting the attachment", function* (s) {
+    const gif =
+      "R0lGODlhAgACAIIAAP8AAAD/AAAA////AAD///8A/wAAAP///yH5BAQFAAAALAAAAAACAAIAAAMDCACQACH5BAQGAAAALAAAAAACAAIAAAMDGBGRACH5BAQHAAAALAAAAAACAAIAAAMDKCKSACH5BAQIAAAALAAAAAACAAIAAAMDODOTACH5BAQJAAAALAAAAAACAAIAAAMDSESUACH5BAQKAAAALAAAAAACAAIAAAMDWFWVADs="
+    s.currentModel = testModel("static-images")
+    yield* s.llm.push(
+      Stream.fail(
+        new AIError({
+          reason: new AIError.InvalidRequest({
+            message: "Animated images are not supported: GIF image has 6 frames.",
+          }),
+        }),
+      ),
+      TestLLM.text("Six frames", "a1"),
+      TestLLM.text("Red", "a2"),
+    )
+    yield* s.session.prompt({
+      sessionID,
+      text: "Describe",
+      files: [{ uri: `data:image/gif;base64,${gif}` }],
+      resume: false,
+    })
+    yield* s.resume
+    yield* s.session.prompt({ sessionID, text: "First color?", resume: false })
+    yield* s.resume
+    const pngs = Array(6).fill("image/png")
+    expect(
+      s.requests.map((request) =>
+        request.messages.flatMap((message) =>
+          message.content.flatMap((part) => (part.type === "media" ? [part.media.mediaType] : [])),
+        ),
+      ),
+    ).toEqual([["image/gif"], pngs, pngs])
+    const files = (yield* s.messages).flatMap((message) => (message.type === "user" ? message.files ?? [] : []))
+    expect(files).toMatchObject([{ mime: "image/gif", data: gif }])
+  })
+
+  scenario("does not retry an animation rejection without an animated GIF", function* (s) {
+    yield* s.llm.push(
+      Stream.fail(new AIError({ reason: new AIError.InvalidRequest({ message: "Animated images are not supported" }) })),
+    )
+    expect(Exit.isFailure(yield* Effect.exit(s.runPrompt("Describe a GIF")))).toBeTrue()
+    expect(s.requests).toHaveLength(1)
+  })
+
   scenario("learns a per-route image cap and retries after media-limit without mutating history", function* (s) {
     const image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
     const countImages = (request: LLMRequest) =>

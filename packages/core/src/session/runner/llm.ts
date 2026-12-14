@@ -384,6 +384,18 @@ const layer = Layer.effect(
             recoverMedia: (failure, request) =>
               Effect.sync(() => {
                 if (mediaRecoveries <= 0) return false
+                if (
+                  failure.reason._tag === "InvalidRequest" ||
+                  failure.reason._tag === "Provider" ||
+                  failure.reason._tag === "Unsupported"
+                ) {
+                  const detail = `${failure.message}\n${failure.reason.body ?? ""}`
+                  if (!MediaLimit.rejectsAnimation(detail) || !SessionModelRequest.hasAnimatedGif(request.messages))
+                    return false
+                  mediaLimits.rejectAnimatedGif(loaded.model)
+                  return true
+                }
+                if (failure.reason._tag !== "MediaLimit" && failure.reason._tag !== "PayloadTooLarge") return false
                 const media = SessionModelRequest.measureMedia(request.messages)
                 if (failure.reason._tag === "MediaLimit") {
                   const detail = [failure.message, failure.reason.body]
@@ -463,7 +475,7 @@ const layer = Layer.effect(
             mediaLimits.clearSession(sessionID)
             assistantMessageID = SessionMessage.ID.create()
           }),
-          TrimMedia: Effect.fnUntraced(function* () {
+          RetryMedia: Effect.fnUntraced(function* () {
             mediaRecoveries--
           }),
           RequireSignature: Effect.fnUntraced(function* () {

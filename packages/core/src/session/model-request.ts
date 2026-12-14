@@ -33,6 +33,7 @@ import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { App } from "../app.js"
 import { Flag } from "../flag.js"
+import { animatedGif, gifFrames } from "../image/gif.js"
 import { Instructions } from "../instructions/index.js"
 import { Mime } from "../mime.js"
 import { Pdf } from "../pdf.js"
@@ -158,7 +159,7 @@ const XAI_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"])
 // (e.g. a Gemini model behind an OpenAI Chat-compatible route).
 const AUDIO_VIDEO_APIS = new Set(["generate-content", "interactions"])
 
-type MediaUpdate = string | { readonly mime: string } | undefined
+type MediaUpdate = string | { readonly mime: string } | ReturnType<typeof gifFrames> | undefined
 
 const unsupportedMedia = (
   media: {
@@ -173,6 +174,7 @@ const unsupportedMedia = (
   capabilities: Model.Capabilities,
   provider: string | undefined,
   api: string | undefined,
+  splitGif: boolean,
 ): MediaUpdate => {
   // Stored media can carry any case or parameters (MCP servers report them as-is), so classify the bare type.
   const declared = Mime.essence(media.mime)
@@ -192,9 +194,16 @@ const unsupportedMedia = (
       return `ERROR: Cannot read ${label} (unsupported image format: ${detected}). Inform the user.`
     if (detected !== undefined) mime = detected
   }
+  const accepts = capabilities.input.some((item) => item.startsWith(modality))
+  if (accepts && mime === "image/gif" && splitGif) {
+    const gif = animatedGif(media.data())
+    if (gif) {
+      const animation = gifFrames(gif, media.name)
+      return typeof animation === "string" ? `ERROR: Cannot read ${label} (${animation}). Inform the user.` : animation
+    }
+  }
   const unsupported =
-    !capabilities.input.some((item) => item.startsWith(modality)) ||
-    ((modality === "audio" || modality === "video") && api !== undefined && !AUDIO_VIDEO_APIS.has(api))
+    !accepts || ((modality === "audio" || modality === "video") && api !== undefined && !AUDIO_VIDEO_APIS.has(api))
       ? modality
       : provider === "xai" && modality === "image" && !XAI_IMAGE_MIMES.has(mime)
         ? mime
@@ -216,23 +225,23 @@ export const mediaBytes = (media: Media.Asset) => {
   return 0
 }
 
-const mapChanged = <T>(items: ReadonlyArray<T>, map: (item: T) => T): ReadonlyArray<T> => {
+const mapChanged = <T>(items: ReadonlyArray<T>, map: (item: T) => T | T[]): ReadonlyArray<T> => {
   let out: Array<T> | undefined
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!
     const next = map(item)
-    if (out) {
-      out.push(next)
+    if (!out && next === item) continue
+    out ??= items.slice(0, i)
+    if (Array.isArray(next)) {
+      out.push(...next)
       continue
     }
-    if (next === item) continue
-    out = items.slice(0, i)
     out.push(next)
   }
   return out ?? items
 }
 
-/** Replaces media with text or a repaired MIME type; messages without changes are returned unchanged. */
+/** Expands animations, replaces unsupported media and repairs MIME types without changing stored messages. */
 const replaceMedia = (
   messages: LLMRequest["messages"],
   replace: (media: {
@@ -268,13 +277,22 @@ const replaceMedia = (
     })
     if (update === undefined) return part
     if (typeof update === "string") return TextPart.make(update)
+    if ("frames" in update)
+      return [
+        TextPart.make(update.text),
+        ...update.frames.map((frame) => ({
+          ...part,
+          filename: frame.name,
+          media: Media.base64(frame.data, "image/png", part.media),
+        })),
+      ]
     if (source.type !== "base64" && source.type !== "bytes") return part
     return { ...part, media: Media.from({ ...source, mediaType: update.mime }, part.media) }
   }
   const toolResult = (part: ToolResultPart) => {
     if (part.result.type !== "content") return part
     const result = part.result
-    const value = mapChanged(result.value, (item): Content => {
+    const value = mapChanged(result.value, (item): Content | Content[] => {
       if (item.type !== "file") return item
       const base64 = /^data:[^,]*;base64,/i.test(item.uri) ? item.uri.slice(item.uri.indexOf(",") + 1) : undefined
       const update = replace({
@@ -286,6 +304,16 @@ const replaceMedia = (
       })
       if (update === undefined) return item
       if (typeof update === "string") return { type: "text", text: update }
+      if ("frames" in update)
+        return [
+          { type: "text", text: update.text },
+          ...update.frames.map((frame) => ({
+            ...item,
+            mime: "image/png",
+            name: frame.name,
+            uri: `data:image/png;base64,${frame.data}`,
+          })),
+        ]
       if (base64 === undefined) return { ...item, mime: update.mime }
       return { ...item, mime: update.mime, uri: `data:${update.mime};base64,${base64}` }
     })
@@ -314,12 +342,26 @@ const replaceMedia = (
   })
 }
 
+/** Probe only the sent GIF headers and frame tables before deciding whether a retry can help. */
+export const hasAnimatedGif = (messages: LLMRequest["messages"]) => {
+  let found = false
+  replaceMedia(messages, (media) => {
+    if (!found && Mime.essence(media.mime) === "image/gif") found = animatedGif(media.data()) !== undefined
+    return undefined
+  })
+  return found
+}
+
 export const unsupportedParts = (
   messages: LLMRequest["messages"],
   capabilities: Model.Capabilities,
   provider?: string,
   api?: string,
-) => replaceMedia(messages, (media) => unsupportedMedia(media, capabilities, provider, api))
+  splitGif = false,
+) => {
+  const split = splitGif || provider === "openai" || provider === "xai"
+  return replaceMedia(messages, (media) => unsupportedMedia(media, capabilities, provider, api, split))
+}
 
 const mediaKind = (mime: string): MediaLimit.MediaKind | undefined => mimeToModality(Mime.essence(mime))
 
@@ -542,6 +584,7 @@ export const layer = Layer.effect(
             model.capabilities,
             model.model.provider,
             model.model.api.name,
+            mediaLimits?.splitGif(model),
           ),
           mediaLimits?.bounds(session.id, model),
         ),
