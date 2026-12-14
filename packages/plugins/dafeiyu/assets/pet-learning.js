@@ -1,5 +1,5 @@
 // The main window owns drafts in memory. Each passage has a separate server session.
-export function followupWindows(signal) {
+export function followupWindows(signal, onRound) {
   const branches = new Map()
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin) return
@@ -8,6 +8,7 @@ export function followupWindows(signal) {
     if (event.data.type === "pet-aside-ready") {
       branch.popup.postMessage({ type: "pet-aside-context", context: branch.context, draft: branch.draft }, location.origin)
     }
+    if (event.data.type === "pet-aside-round") onRound()
     if (event.data.type === "pet-aside-draft") branch.draft = event.data.draft
   }, { signal })
   return {

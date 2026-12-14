@@ -45,13 +45,14 @@ export function animatePet(sprite, signal, motion) {
   let frames
   let movement
   let tapAnimation
+  let peeking = false
   let napTimer
   let greetTimer
   let sleepAt = performance.now() + napDelay
 
   function scheduleNap() {
     clearTimeout(napTimer)
-    if (document.hidden || state.pose !== "idle") return
+    if (peeking || document.hidden || state.pose !== "idle") return
     const remaining = sleepAt - performance.now()
     if (remaining <= 0) dispatch({ type: "sleep" })
     else napTimer = setTimeout(scheduleNap, Math.ceil(remaining))
@@ -68,6 +69,7 @@ export function animatePet(sprite, signal, motion) {
     frames?.cancel()
     frames = undefined
     const name = state.clip
+    sprite.dataset.clip = name
     const clip = clips[name]
     sprite.style.backgroundPosition = position(clip.row, clip.still)
     if (document.hidden) return
@@ -141,6 +143,10 @@ export function animatePet(sprite, signal, motion) {
   scheduleNap()
   return {
     interact,
+    perch(edge, tucked) {
+      peeking = Boolean(edge) && !tucked
+      interact()
+    },
     show(pose) {
       if (pose === state.pose) return
       dispatch({ type: "status", pose })

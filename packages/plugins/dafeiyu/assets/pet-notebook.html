@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="./pet-notebook.css">
+  <title>Dafeiyu</title>
+</head>
+<body>
+  <main class="book">
+    <section class="page tide">
+      <header><span class="portrait" aria-hidden="true"></span><h1 id="title"></h1></header>
+      <h2 id="stats"></h2>
+      <dl id="counts"></dl>
+    </section>
+    <section class="page leaves">
+      <h2 id="journal"></h2>
+      <ol id="notes" tabindex="0"></ol>
+      <form id="entry">
+        <textarea id="line" rows="2" maxlength="240"></textarea>
+        <button id="save" type="submit" disabled></button>
+      </form>
+    </section>
+  </main>
+  <footer><label for="interval" id="interval-label"></label><select id="interval" disabled></select><small id="quiet"></small></footer>
+  <script type="module" src="./pet-notebook.js"></script>
+</body>
+</html>

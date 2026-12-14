@@ -41,6 +41,7 @@ export function enablePetDrag(handle, companion, move) {
   })
   handle.addEventListener("pointerup", (event) => {
     handle.removeAttribute("data-dragging")
+    if (state.type === "dragging" && state.pointerId === event.pointerId) move({ type: "drop" })
     state = transition(state, { type: "release", pointerId: event.pointerId })
   })
   handle.addEventListener("pointercancel", (event) => {

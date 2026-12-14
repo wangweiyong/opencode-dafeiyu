@@ -12,7 +12,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "bun --bun vite build",
+    "build": "node art/pack-beasts.cjs && bun --bun vite build",
     "test": "bun test",
     "typecheck": "bun check --no-script",
     "typecheck:tsc": "tsc --noEmit"

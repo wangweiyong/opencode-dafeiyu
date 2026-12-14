@@ -42,3 +42,17 @@ export function placePet(point: Point, area: Rectangle, preferred: Side | "auto"
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, Math.round(value)))
 }
+
+export type Edge = "left" | "right"
+
+export function dockingEdge(bounds: Rectangle, area: Rectangle): Edge | undefined {
+  if (area.width <= bounds.width) return
+  if (bounds.x <= area.x + 12) return "left"
+  if (bounds.x + bounds.width >= area.x + area.width - 12) return "right"
+}
+
+export function perchBounds(full: Rectangle, edge: Edge, tucked: boolean) {
+  if (!tucked) return full
+  const width = Math.ceil(full.width / 2)
+  return { ...full, x: edge === "right" ? full.x + full.width - width : full.x, width }
+}

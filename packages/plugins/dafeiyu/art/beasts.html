@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大肥鱼 · 魔物观察室</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1420px;padding:18px 26px;color:#e6efee;background:#10181d;font:14px "Microsoft YaHei",sans-serif;accent-color:#74d8bc}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{margin-bottom:20px}
+h1{font-size:19px;letter-spacing:1px;margin:0}a{color:#82e3c3;text-decoration:none;margin-left:auto}button,select,label{color:inherit;font:inherit;border:1px solid #374750;border-radius:8px;background:#1d2932;cursor:pointer;padding:9px 14px}
+button:hover{border-color:#72c8b7}button.on{color:#81e7cc;background:#1a403d;border-color:#418076}
+nav button{flex:1;padding:12px;text-align:left;font-size:16px;font-weight:bold}
+nav small{display:block;font:12px "Microsoft YaHei";color:#9aafb7;margin-top:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:16px;margin-top:16px}
+aside{background:#18232b;border:1px solid #2a3942;border-radius:13px;padding:17px;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font-size:23px}p{margin:0;color:#bfced5;line-height:1.65;font-size:13px}
+section{min-width:0}figure{position:relative;margin:0;overflow:hidden;border-radius:13px;background:#1c2830}
+canvas{width:100%;display:block;aspect-ratio:16/9}
+#stage{position:absolute;left:14px;top:14px;background:#12242ada;padding:7px 12px;border-radius:6px;color:#ffe8b6}
+#life{position:absolute;bottom:10px;left:10%;width:80%;text-align:center;background:#10232bda;border-radius:6px;color:#ffedce;line-height:30px}
+#life:empty{display:none}#moves{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#moves button{font-size:13px;padding:9px 4px}#replay{background:#76dabc;color:#0d2623;font-weight:bold;margin-top:auto}
+#replay.on{background:#f5ce8d}#bar{width:100%;margin:19px 0;cursor:pointer}
+#read{margin-left:auto;font:14px Consolas,monospace}#play{min-width:90px}footer{color:#99acb2;margin-top:18px;font-size:12px}
+#place{color:#94ddc9}#part{color:#e9bf80}label[hidden]{display:none}label{display:flex;gap:6px;padding:8px}
+@media(max-width:900px){main{grid-template-columns:1fr}body{padding:12px}nav button{font-size:14px;min-width:85px}#moves{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}nav small{display:none}aside{gap:9px}#life{font-size:12px}}
+</style>
+<header><h1>大肥鱼 · 魔物观察室</h1><a href="./index.html">猎手动作库 ↗</a></header>
+<nav id="species"></nav>
+<main><section>
+<figure><canvas id="screen" width="1280" height="720"></canvas><span id="stage">正在加载</span><div id="life"></div></figure>
+<input id="bar" type="range" min="0" max="1" step=".001" value="0" aria-label="时间轴">
+<div class="row"><button id="play">Ⅱ　暂停</button><button id="prev">◀ 帧</button><button id="next">帧 ▶</button>
+<select id="speed" aria-label="速度"><option value=".25">0.25 ×</option><option value=".5">0.5 ×</option><option value="1" selected>1 ×</option><option value="2">2 ×</option></select>
+<label><input type="checkbox" id="broken">部位破坏</label><output id="read"></output></div>
+</section>
+<aside>
+<span id="place"></span><h2 id="name"></h2><p id="clue"></p><div id="part"></div>
+<div id="moves"></div>
+<button id="replay">▶ 大肥鱼实战回放</button>
+<p>实战由桌宠战斗引擎在本地模拟，不写入远征存档。</p>
+</aside></main>
+<footer>空格播放或暂停　·　← → 逐帧　·　选取招式可循环查看前摇、出招和收招</footer>
+<script src="pet-sword.js"></script><script src="pet-hunt-rules.js"></script><script src="pet-memories.js"></script><script src="pet-expedition.js"></script>
+<script src="pet-beast-data.js"></script><script src="pet-beast.js"></script><script src="pet-hunt-art.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+const names={idle:"待机",walk:"行走",roar:"怒吼",ram:"连环冲撞",surge:"蓄雷爆发",sweep:"扫尾",breath:"吐息",dive:"俯冲",hit:"受击",down:"倒地起身",defeat:"战败",echo:"余震",backswing:"折返扫尾",fallen:"战败",fatigue:"力竭",recharge:"蓄电",stalk:"接近",recover:"收招",windup:"前摇",active:"出招"}
+const specials=["连环冲撞","折返扇扫","振翅俯冲","吐息追扫","二连俯冲"]
+const hunts=new Map()
+let target,art,mode,sequence,playing=true,seconds=0,length=0,then=0
+function actionName(k){
+ const [stage,skill]=k.split("-")
+ return skill?names[skill]+" · "+names[stage]:names[stage]
+}
+function chooseMove(key){
+ mode=key
+ const duel=key==="replay"
+ if(duel&&!hunts.has(target)){
+   const camp=newCamp()
+   camp.target=target
+   camp.gear.evade="slip"
+   camp.vitality=12
+   camp.technique=6
+   hunts.set(target,recordHunt(camp,Date.now()))
+ }
+ el("broken").disabled=duel
+ el("broken").parentElement.hidden=duel
+ sequence=duel?[]:beastSequence(target,mode,el("broken").checked)
+ length=duel?hunts.get(target).duration:sequence.reduce((v,p)=>v+p[1],0)
+ el("bar").max=length
+ for(const b of el("moves").children)b.classList.toggle("on",b.dataset.key===key)
+ el("replay").classList.toggle("on",duel)
+ seconds=0
+ then=performance.now()
+ paint()
+}
+function paint(){
+ if(!art)return
+ const cv=el("screen")
+ if(mode==="replay"){
+   const hunt=hunts.get(target),f=recordedFrame(hunt,seconds)
+   art.draw(cv,f)
+   el("stage").textContent=seconds===length?(hunt.result==="won"?"讨伐成功":"撤回营地"):[names[f.boss.stage],["active","windup"].includes(f.boss.stage)?names[f.boss.move]:null].filter(Boolean).join(" · ")
+   el("life").textContent="大肥鱼　"+f.fish.hp+" / "+hunt.hp+"　　　"+huntSpecies[target].name[0]+"　"+f.boss.hp+" / "+hunt.bossHp+(f.boss.broken?"　部位已破坏":"")
+ }else{
+   el("life").textContent=""
+   el("stage").textContent=actionName(drawBeastStudy(cv,art.beast,art.field,target,sequence,seconds,el("broken").checked))
+ }
+ el("read").textContent=seconds.toFixed(2)+" / "+length.toFixed(2)+" s"
+ el("bar").value=seconds
+}
+async function select(i){
+ target=i
+ art=null
+ el("stage").textContent="正在加载"
+ el("life").textContent=""
+ el("broken").checked=false
+ el("moves").replaceChildren()
+ el("replay").disabled=true
+ for(const [j,b] of [...el("species").children].entries())b.classList.toggle("on",i===j)
+ const s=huntSpecies[i]
+ el("name").textContent=s.name[0]
+ el("place").textContent=s.place[0]+"　 /　"+s.name[1]
+ el("part").textContent="可破坏　"+s.part[0]
+ el("clue").textContent=s.clue[0]
+ const a=new HuntArt(i,true)
+ await a.ready
+ if(target!==i)return
+ art=a
+ const signature=beastSignatures[i]
+ for(const k of new Set([signature,"idle","walk","roar","ram","surge","sweep","breath","dive","hit","down","defeat"])){
+   if(!a.beast.clips[k])continue
+   const b=document.createElement("button")
+   b.textContent=signature===k?specials[i]:names[k]
+   b.dataset.key=k
+   b.onclick=()=>{chooseMove(k);toggle(true)}
+   el("moves").append(b)
+ }
+ el("replay").disabled=false
+ chooseMove(signature)
+}
+for(const [i,s] of huntSpecies.entries()){
+ const b=document.createElement("button")
+ b.innerHTML=s.name[0]+"<small>0"+(i+1)+"　"+specials[i]+"</small>"
+ b.onclick=()=>{toggle(true);select(i)}
+ el("species").append(b)
+}
+function toggle(value){
+ playing=value
+ then=performance.now()
+ el("play").textContent=playing?"Ⅱ　暂停":"▶　播放"
+}
+function seek(t){toggle(false);seconds=Math.min(length,Math.max(0,t));paint()}
+el("broken").onchange=()=>chooseMove(mode)
+el("replay").onclick=()=>{chooseMove("replay");toggle(true)}
+el("bar").oninput=e=>seek(+e.target.value)
+el("play").onclick=()=>toggle(!playing)
+el("next").onclick=()=>seek(seconds+1/30)
+el("prev").onclick=()=>seek(seconds-1/30)
+document.onkeydown=e=>{
+ if(e.target.tagName==="SELECT")return
+ const key={ArrowRight:"next",ArrowLeft:"prev",Space:"play"}[e.code]
+ if(key){e.preventDefault();el(key).click()}
+}
+function update(now){
+ if(art&&playing){
+  seconds=(seconds+Math.max(0,now-then)*el("speed").value/1000)%length
+  paint()
+ }
+ then=now
+ requestAnimationFrame(update)
+}
+select(3)
+requestAnimationFrame(update)
+</script></html>

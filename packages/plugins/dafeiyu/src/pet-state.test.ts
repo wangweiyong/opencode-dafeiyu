@@ -1,9 +1,10 @@
-import { expect, test } from "bun:test"
+import { expect, setSystemTime, test } from "bun:test"
 import { activity, lessonCourses, transcript } from "../assets/pet-state.js"
 import { lessonParts } from "../assets/pet-diagram.js"
 import { transition } from "../assets/pet-drag.js"
 import { transitionPet } from "../assets/pet-animation.js"
-import { placePet } from "./pet-layout"
+import { companionClock, minute } from "./companion-time"
+import { dockingEdge, perchBounds, placePet } from "./pet-layout"
 
 const newestFirst = [
   { type: "idle", outcome: "succeeded", time: { created: 10000 } },
@@ -64,6 +65,14 @@ test("idle can nap between refreshes and a fresh request supersedes the nap befo
   expect(transitionPet(nap, { type: "status", pose: "idle" })).toBe(nap)
   const working = transitionPet(sleepy, { type: "status", pose: "working" })
   expect(transitionPet(working, { type: "swap" })).toEqual({ type: "playing", pose: "working", clip: "working" })
+})
+
+test("approaching during the dip into a nap cancels the pending sleep frame", () => {
+  const idle = { type: "playing", pose: "idle", clip: "idle" }
+  const sleepy = transitionPet(idle, { type: "sleep" })
+  const awake = transitionPet(sleepy, { type: "wake" })
+  expect(awake).toEqual(idle)
+  expect(transitionPet(awake, { type: "swap" })).toBe(awake)
 })
 
 test("a quiet pet can sleep and wake with motion reduced, while a working pet stays alert", () => {
@@ -165,4 +174,69 @@ test("pending approvals take priority over running tools and failures retain the
     pose: "error",
     detail: "Unavailable",
   })
+})
+
+test("dragging near either edge leaves exactly half a pet inside that monitor", () => {
+  const area = { x: -1440, y: -80, width: 1440, height: 860 }
+  for (const x of [-1440, -176]) {
+    const full = placePet({ x, y: 300 }, area, "closed").bounds
+    const edge = dockingEdge(full, area)!
+    expect(edge).toBe(x === -1440 ? "left" : "right")
+    expect(perchBounds(full, edge, true)).toEqual({ ...full, width: 88, x: x === -1440 ? x : -88 })
+    expect(perchBounds(full, edge, false)).toEqual(full)
+  }
+  expect(dockingEdge(placePet({ x: -600, y: 900 }, area, "closed").bounds, area)).toBeUndefined()
+})
+
+test("an hour of awake time prompts once, deferring while busy and restarting after a break", () => {
+  let now = new Date(2026, 11, 13, 10).getTime()
+  setSystemTime(new Date(now))
+  try {
+    const clock = companionClock(60)
+    const tick = (minutes: number) => {
+      for (let i = 0; i < minutes; i++) {
+        now += minute
+        setSystemTime(new Date(now))
+        clock.sample()
+      }
+    }
+    tick(59)
+    expect(clock.due).toBe(false)
+    tick(1)
+    expect(clock.take(true)).toBe(false)
+    expect(clock.take(false)).toBe(true)
+    expect(clock.take(false)).toBe(false)
+    tick(59)
+    clock.pause(true)
+    tick(100)
+    clock.pause(false)
+    tick(1)
+    expect(clock.due).toBe(false)
+    clock.configure(30)
+    tick(30)
+    expect(clock.take(false)).toBe(true)
+    clock.configure(0)
+    tick(120)
+    expect(clock.due).toBe(false)
+  } finally {
+    setSystemTime()
+  }
+})
+
+test("night hours and long sleep gaps never trigger a catch-up reminder", () => {
+  const start = new Date(2026, 11, 13, 22).getTime()
+  setSystemTime(new Date(start))
+  try {
+    const clock = companionClock(30)
+    for (let i = 1; i <= 30; i++) {
+      setSystemTime(new Date(start + i * minute))
+      expect(clock.sample()).toBe(minute)
+    }
+    expect(clock.take(false)).toBe(false)
+    setSystemTime(new Date(start + 12 * 60 * minute))
+    expect(clock.sample()).toBe(0)
+    expect(clock.due).toBe(false)
+  } finally {
+    setSystemTime()
+  }
 })

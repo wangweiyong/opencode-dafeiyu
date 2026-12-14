@@ -1,11 +1,14 @@
 import type { MainContext } from "@opencode/plugin/gui/main"
-import { BrowserWindow, Menu, MessageChannelMain, screen, shell } from "electron"
+import { BrowserWindow, MessageChannelMain, screen, shell } from "electron"
 import { Effect, Option, Schema } from "effect"
 import { randomBytes } from "node:crypto"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { petSize, placePet } from "./pet-layout"
+import { dockingEdge, petSize, placePet } from "./pet-layout"
+import { createPerch } from "./perch"
+import { createNotebook } from "./notebook"
+import { createHuntJournal } from "./hunt-journal"
 import { i18n } from "./i18n"
 import { startServer } from "./server"
 import { serveAssets } from "./assets"
@@ -18,7 +21,9 @@ const decodeReady = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Stru
 
 const decodeLayout = Schema.decodeUnknownOption(
   Schema.Union([
-    Schema.Struct({ type: Schema.Literals(["open", "close", "panel-ready"]) }),
+    Schema.Struct({ type: Schema.Literals(["open", "close", "panel-ready", "quit", "notebook", "hunt", "tap", "round", "drop"]) }),
+    Schema.Struct({ type: Schema.Literal("attention"), busy: Schema.Boolean, reveal: Schema.Boolean }),
+    Schema.Struct({ type: Schema.Literal("perch-settled"), revision: Schema.Int }),
     ReaderUpdate,
     Schema.Struct({ type: Schema.Literal("reader-open"), id: Schema.String }),
     Schema.Struct({
@@ -195,15 +200,34 @@ export const run = Effect.fn("Dafeiyu.run")(function* (ctx: MainContext) {
     }
   })
   win.webContents.on("will-navigate", (event) => event.preventDefault())
-  win.webContents.on("context-menu", (event) => {
-    event.preventDefault()
-    Menu.buildFromTemplate([{ label: ctx.t("quit"), click: () => win.close() }]).popup({ window: win })
-  })
   win.webContents.on("content-bounds-updated", (event) => event.preventDefault())
   win.webContents.on("did-finish-load", () => {
     ctx.log.write("info", "Dafeiyu opened", { provider: config.model?.providerID, model: config.model?.id })
     const channel = new MessageChannelMain()
+    const perch = createPerch(win, () => layout.bounds, (edge, tucked, revision) => {
+      channel.port1.postMessage({ type: "perch", edge: edge ?? "", tucked, revision })
+    })
+    let petBusy = false
+    let reveal = false
+    let hostBusy = false
+    let polling: Promise<boolean> | undefined
+    function refreshHost() {
+      polling ??= ctx.client.session.active({ signal: AbortSignal.any([requests.signal, AbortSignal.timeout(3000)]) })
+        .then((active) => {
+          hostBusy = Object.keys(active).length > 0
+          if (!win.isDestroyed()) perch.hold(reveal || hostBusy)
+          return hostBusy
+        }).catch(() => hostBusy).finally(() => { polling = undefined })
+      return polling
+    }
+    const hostTimer = setInterval(() => { if (perch.docked) void refreshHost() }, 3000)
+    const bookURL = new URL("pet-notebook.html", page)
+    bookURL.hash = new URLSearchParams({ lang: ctx.t("lang"), labels: JSON.stringify(labels) }).toString()
+    const book = createNotebook(ctx, win, bookURL, preloadPath,
+      async () => (await refreshHost()) || petBusy,
+      () => channel.port1.postMessage({ type: "reminder" }))
     const children = new Set<BrowserWindow>()
+    const hunt = createHuntJournal(win, preloadPath, ctx.t("lang"), ctx.t("hunt"), (cue) => channel.port1.postMessage(cue))
     win.webContents.on("did-create-window", (child, details) => {
       children.add(child)
       child.once("closed", () => children.delete(child))
@@ -239,6 +263,19 @@ export const run = Effect.fn("Dafeiyu.run")(function* (ctx: MainContext) {
       if (Option.isNone(parsed)) return
       const event = parsed.value
 
+      if (event.type === "attention") {
+        petBusy = event.busy
+        reveal = event.reveal
+        perch.hold(reveal || hostBusy)
+        void book.checkBreak()
+        return
+      }
+      if (event.type === "perch-settled") return perch.settled(event.revision)
+      if (event.type === "hunt") return hunt.open()
+      if (event.type === "notebook") return book.open()
+      if (event.type === "tap") return book.count("taps")
+      if (event.type === "round") return book.count("rounds")
+      if (event.type === "quit") return win.close()
       if (event.type === "reader-update") return reader.update(event)
 
       if (event.type === "reader-open") {
@@ -257,8 +294,11 @@ export const run = Effect.fn("Dafeiyu.run")(function* (ctx: MainContext) {
         ? screen.getDisplayNearestPoint({ x: Math.round(event.x), y: Math.round(event.y) })
         : screen.getDisplayMatching(layout.bounds)
 
-      const point = dragging ? { x: event.x - event.grabX, y: event.y - event.grabY } : layout.bounds
-      const requested = { open: "auto", close: "closed", drag: layout.side, "panel-ready": layout.side } as const
+      if (dragging && perch.docked) perch.dock(undefined)
+      const edge = event.type === "drop" ? dockingEdge(layout.bounds, display.workArea) : undefined
+      const snapX = edge === "left" ? display.workArea.x : display.workArea.x + display.workArea.width - layout.bounds.width
+      const point = edge ? { x: snapX, y: layout.bounds.y } : dragging ? { x: event.x - event.grabX, y: event.y - event.grabY } : layout.bounds
+      const requested = { open: "auto", close: "closed", drag: layout.side, drop: layout.side, "panel-ready": layout.side } as const
       const next = placePet(point, display.workArea, requested[event.type])
 
       if (dragging && (next.bounds.x !== layout.bounds.x || next.bounds.y !== layout.bounds.y)) {
@@ -267,6 +307,10 @@ export const run = Effect.fn("Dafeiyu.run")(function* (ctx: MainContext) {
 
       const previous = layout.panel
       layout = next
+      if (edge) {
+        perch.dock(edge)
+        void refreshHost()
+      }
 
       if (panel && panelReady) {
         if (next.panel) {
@@ -292,6 +336,8 @@ export const run = Effect.fn("Dafeiyu.run")(function* (ctx: MainContext) {
     channel.port1.postMessage({ side: layout.side })
 
     const close = () => {
+      clearInterval(hostTimer)
+      hunt.close()
       for (const child of children) if (!child.isDestroyed()) child.destroy()
       reader.close()
       channel.port1.close()

@@ -16,16 +16,46 @@ const unavailableModel = model ? labels.modelUnavailable.replace("{{model}}", ()
 const elements = new Map(Array.from(document.querySelectorAll("[id]"), (node) => [node.id, node]))
 const $ = (id) => elements.get(id)
 const stage = $("stage")
+if (!aside && new Date().getHours()>=5 && new Date().getHours()<12) {
+  const wake=$("wake-pose")
+  wake.hidden=false
+  const still=params.get("motion")!=="full" && matchMedia("(prefers-reduced-motion: reduce)").matches
+  const wakeup=wake.animate((still ? [2,2] : [0,1,2,2,3]).map((col,i)=>({
+    backgroundPosition:col*100/3+"% 0%",translate:still ? "none" : ["0 55%","0 14%","0","0","0"][i],easing:"steps(1,end)",
+  })),{duration:still ? 700 : 2250,fill:"both"})
+  wakeup.onfinish=()=>{wake.hidden=true;wakeup.cancel()}
+}
+const petMenu = $("pet-menu")
+const quitPet = $("quit-pet")
 const chat = $("chat")
 const input = $("input")
 const files = []
 const maxBytes = 20 * 1024 * 1024
 const locationQuery = new URLSearchParams({ "location[directory]": directory })
 const lifetime = new AbortController()
-const branches = aside ? undefined : followupWindows(lifetime.signal)
+const branches = aside ? undefined : followupWindows(lifetime.signal, () => layoutPort?.postMessage({ type: "round" }))
 let layoutPort
 let panel
 let expanded = false
+let attention
+let activeSession = false
+let breakTimer
+let huntMotion
+const bubble = $("break-bubble")
+function publishAttention() {
+  if (!layoutPort) return
+  const busy = activeSession || ["working", "tool", "approval"].includes(stage.className)
+  const reveal = busy || expanded || petMenu.open || !bubble.hidden || !!huntMotion
+  const key = [busy, reveal].join("/")
+  if (attention === key) return
+  attention = key
+  layoutPort.postMessage({ type: "attention", busy, reveal })
+}
+function hideBreak() {
+  clearTimeout(breakTimer)
+  bubble.hidden = true
+  publishAttention()
+}
 window.addEventListener("message", (event) => {
   if (panel && event.source === panel && event.origin === location.origin && event.data === "pet-panel-ready") {
     const doc = panel.document
@@ -41,9 +71,61 @@ window.addEventListener("message", (event) => {
   if (event.source !== window || event.data !== "pet-window-port" || !event.ports[0]) return
   layoutPort?.close()
   layoutPort = event.ports[0]
+  $("open-hunt").disabled = $("open-book").disabled = quitPet.disabled = false
+  attention = undefined
+  publishAttention()
   layoutPort.onmessage = ({ data }) => {
+    if (data.type === "hunt-outfit") {
+      stage.dataset.outfit=data.outfit
+      return
+    }
+    if (data.type === "hunt-cue") {
+      if (expanded || petMenu.open || ["working", "tool", "approval"].includes(stage.className)) return
+      if (data.thought && bubble.hidden) {
+        bubble.firstElementChild.textContent=data.thought
+        bubble.hidden=false
+        clearTimeout(breakTimer)
+        breakTimer=setTimeout(hideBreak,5500)
+      }
+      const pose = $("hunt-pose")
+      huntMotion?.cancel()
+      pose.hidden = false
+      pose.style.scale = data.left ? "-1 1" : "1"
+      const still = params.get("motion") !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches
+      huntMotion = animateHuntPose(pose,data.form,data.row,data.duration,still,"both")
+      huntMotion.onfinish = () => {
+        huntMotion.cancel()
+        huntMotion = undefined
+        pose.hidden = true
+        publishAttention()
+      }
+      publishAttention()
+      return
+    }
+    if (data.type === "perch") {
+      document.documentElement.dataset.edge = data.edge
+      document.documentElement.toggleAttribute("data-tucked", data.tucked)
+      player.perch(data.edge, data.tucked)
+      if (data.tucked) {
+        const slides = $("companion").getAnimations()
+        // Reduced motion may finish the tuck by canceling a transition. Main ignores superseded revisions.
+        void Promise.allSettled(slides.map((slide) => slide.finished)).then(() => {
+          layoutPort?.postMessage({ type: "perch-settled", revision: data.revision })
+        })
+      }
+      return
+    }
+    if (data.type === "reminder") {
+      bubble.firstElementChild.textContent = labels.breakMessage
+      bubble.hidden = false
+      publishAttention()
+      clearTimeout(breakTimer)
+      breakTimer = setTimeout(hideBreak, 30_000)
+      return
+    }
     if (data.type === "dismiss") {
       expanded = false
+      publishAttention()
       stage.setAttribute("aria-expanded", "false")
       $("pet").dataset.side = "closed"
       return
@@ -98,6 +180,7 @@ function paint(next, detail, until) {
   const pose = next === "opening" ? "idle" : next === "offline" ? "error" : next
   stage.className = pose
   player.show(pose)
+  publishAttention()
 }
 
 function controls() {
@@ -117,6 +200,7 @@ function expand(open) {
     if (!panel) return
   }
   expanded = open
+  publishAttention()
   stage.setAttribute("aria-expanded", String(open))
   layoutPort?.postMessage({ type: open ? "open" : "close" })
 }
@@ -170,6 +254,7 @@ async function advance(course) {
       id: step.id + "_next", text: labels.next, skills: [{ id: "pet-guided-learning" }],
       metadata: { pet: { continuedFrom: step.id } },
     })
+    layoutPort?.postMessage({ type: "round" })
     scheduleRefresh()
   } catch (error) {
     if (sessionID === target) {
@@ -233,6 +318,7 @@ async function refresh() {
         request(`/api/session/${target}/permission`),
       ])
       if (sessionID !== target) return
+      activeSession = Object.keys(active.data).length > 0
       const view = activity(messages.data, active.data[target], permissions.data, Date.now())
       const log = $("log")
       const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 5
@@ -375,7 +461,12 @@ async function submit(event) {
       files: await Promise.all(files.map(attachment)),
     })
     input.value = ""
-    if (aside) saveAsideDraft()
+    if (aside) {
+      window.opener.postMessage({ type: "pet-aside-round", step: aside.context.step }, location.origin)
+      saveAsideDraft()
+    } else {
+      layoutPort?.postMessage({ type: "round" })
+    }
     files.length = 0
     scheduleRefresh()
   } catch (error) {
@@ -420,12 +511,37 @@ $("send").title = $("send").ariaLabel = labels.send
 $("input-hint").textContent = labels.newline
 $("new-session").title = $("new-session").ariaLabel = labels.newSession
 $("new-session").onclick = newSession
+document.documentElement.dataset.motion = params.get("motion")
+petMenu.setAttribute("aria-label", labels.petName)
+$("open-hunt").textContent = labels.hunt
+$("open-hunt").onclick = () => {
+  petMenu.close()
+  layoutPort?.postMessage({ type: "hunt" })
+}
+$("open-book").textContent = labels.notebook
+$("open-book").onclick = () => {
+  petMenu.close()
+  layoutPort?.postMessage({ type: "notebook" })
+}
+petMenu.onclose = publishAttention
+bubble.onclick = hideBreak
+quitPet.textContent = labels.quit
+quitPet.onclick = () => layoutPort?.postMessage({ type: "quit" })
+// Handle the gesture in the page before Electron offers the host's generic context menu.
+$("companion").oncontextmenu = (event) => {
+  event.preventDefault()
+  if (!petMenu.open) petMenu.showModal()
+  publishAttention()
+}
+window.addEventListener("blur", () => petMenu.close(), { signal: lifetime.signal })
+stage.addEventListener("pointerenter", player.interact, { signal: lifetime.signal })
 enablePetDrag(stage, $("companion"), (move) => {
   player.interact()
   layoutPort?.postMessage(move)
 })
 stage.onclick = () => {
   player.tap()
+  layoutPort?.postMessage({ type: "tap" })
   expand(!expanded)
 }
 $("hide-chat").title = $("hide-chat").ariaLabel = labels.close
@@ -460,7 +576,7 @@ function bindDesktopInput(doc) {
     doc.addEventListener(event, player.interact, { capture: true, passive: true, signal: lifetime.signal })
   }
   doc.onkeydown = (event) => {
-    if (event.isComposing || event.keyCode === 229) return
+    if (event.isComposing || event.keyCode === 229 || petMenu.open) return
     if (event.key === "Escape" && aside) window.close()
     if (event.key === "Escape" && expanded) {
       expand(false)
@@ -508,6 +624,8 @@ events.onmessage = ({ data }) => {
     return
   }
   if (event.type === "model.updated" && !modelReady) void checkModel().catch(failed)
+  if (!aside && sessionID && event.data.sessionID !== sessionID &&
+      event.type.startsWith("session.execution.")) scheduleRefresh()
   if (event.data.sessionID !== sessionID || !sessionID) return
   if (event.type.startsWith("session.") || event.type.startsWith("permission.")) {
     if (!event.type.endsWith(".delta")) scheduleRefresh()
@@ -527,6 +645,7 @@ window.addEventListener(
     layoutPort?.close()
     clearTimeout(refreshTimer)
     clearTimeout(doneTimer)
+    clearTimeout(breakTimer)
     lifetime.abort()
   },
   { once: true },

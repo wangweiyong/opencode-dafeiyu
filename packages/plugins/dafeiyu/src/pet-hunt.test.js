@@ -1,0 +1,428 @@
+import { expect, test } from "bun:test"
+import { runInNewContext } from "node:vm"
+
+// The journal loads these as classic scripts, including when opened directly from disk.
+const scripts = await Promise.all(
+  ["pet-sword.js", "pet-hunt-rules.js", "pet-memories.js", "pet-expedition.js"].map((name) =>
+    Bun.file(new URL("../assets/" + name, import.meta.url)).text(),
+  ),
+)
+const {
+  TidalHunt,
+  huntMoveBody,
+  huntDepth,
+  huntSpecies,
+  huntFishRadius,
+  huntSwordForms,
+  newCamp,
+  recordedFrame,
+  settleHunt,
+  upgradeHuntCamp,
+  recordedSpecies,
+  historicLetters,
+  nextRoadsideScene,
+  packLetter,
+  canEquip,
+  huntMemories,
+  dailyMemory,
+  expeditionPlan,
+  recordHunt,
+  forgeRelic,
+} = runInNewContext(
+  scripts.join("\n") +
+    "\n;({TidalHunt,huntMoveBody,huntDepth,huntSpecies,huntFishRadius,huntSwordForms,newCamp,recordedFrame,settleHunt,upgradeHuntCamp,recordedSpecies,historicLetters,nextRoadsideScene,packLetter,canEquip,huntMemories,dailyMemory,expeditionPlan,recordHunt,forgeRelic})",
+  { crypto },
+)
+
+const gap = (fish, boss, target) =>
+  Math.hypot(fish.x - boss.x, (fish.y - boss.y) / huntDepth) - huntSpecies[target].radius - huntFishRadius
+
+test("each route can mail its first story before returning, even on a lost hunt", async () => {
+  for (const target of huntSpecies.keys()) {
+    const trip = { id: "outing", version: 5, target, started: 100, battleAt: 2100, returns: 10000, result: "lost" }
+    const letter = packLetter(newCamp(), trip)
+    expect(letter.date).toBeGreaterThan(trip.started)
+    expect(letter.date).toBeLessThan(trip.battleAt)
+    expect(letter.file).toBe(packLetter(newCamp(), { ...trip, result: "won" }).file)
+    expect(await Bun.file(new URL("../assets/pet-postcards/" + letter.file + ".webp", import.meta.url)).exists()).toBe(
+      true,
+    )
+  }
+})
+
+test("Thunder Valley rotates the bridge postcard with both original scenes", () => {
+  expect(nextRoadsideScene("thunderhorn")).toBe("bridge")
+  expect(nextRoadsideScene("thunderhorn", "bridge")).toBe("paperboat")
+  expect(nextRoadsideScene("thunderhorn", "paperboat")).toBe("encounter")
+  expect(nextRoadsideScene("thunderhorn", "encounter")).toBe("bridge")
+  expect(nextRoadsideScene("lantern", "outward")).toBe("encounter")
+})
+
+test("historical prints keep the right art, original dates and distinct identities", () => {
+  const old = { id: "archive", version: 3, date: 1200, target: 1, photos: [{ at: 1 }, { at: 2 }] }
+  expect(historicLetters(old).map((p) => [p.id, p.date, p.file])).toEqual([
+    ["archive/0", 1200, "reef-boat"],
+    ["archive/1", 1200, "reef-tracks"],
+  ])
+  const newer = { ...old, version: 4, photos: [{ at: 1, scene: "summit" }] }
+  expect(historicLetters(newer)[0].file).toBe("mossshell-summit")
+})
+
+test("a hunter stops at the near face even when the requested step ends beyond the monster", () => {
+  const fish = { x: 200, y: 160 },
+    boss = { x: 300, y: 160 }
+  huntMoveBody(fish, boss, 0, 220, 0, false)
+  expect(gap(fish, boss, 0)).toBeCloseTo(0, 8)
+  expect(fish.x).toBeLessThan(boss.x)
+  expect(boss.x).toBe(300)
+})
+
+test("a dive pushes the hunter to the wall and stops there", () => {
+  const fish = { x: 75, y: 32 },
+    boss = { x: 210, y: 32 }
+  huntMoveBody(fish, boss, 1, -160, 0, true)
+  expect(fish.x).toBe(32)
+  expect(gap(fish, boss, 1)).toBeCloseTo(0, 8)
+  const stopped = { ...boss }
+  huntMoveBody(fish, boss, 1, -20, -20, true)
+  expect(boss).toEqual(stopped)
+})
+
+test("a head-on slip rounds the dragon's flank while keeping both bodies apart", () => {
+  const hunt = new TidalHunt(newCamp())
+  Object.assign(hunt.boss, { x: 400, y: 200 })
+  Object.assign(hunt.fish, { x: 322, y: 200 })
+  let nearest = Infinity,
+    back = hunt.fish.y
+  for (let tick = 0; tick < 26; tick++) {
+    hunt.updateFish(1 / 60, { x: 1, y: 0, action: "slip" })
+    nearest = Math.min(nearest, gap(hunt.fish, hunt.boss, 0))
+    back = Math.min(back, hunt.fish.y)
+  }
+  expect(nearest).toBeGreaterThan(-1e-7)
+  expect(back).toBeLessThan(hunt.boss.y - 25)
+  expect(hunt.fish.x).toBeGreaterThan(hunt.boss.x)
+})
+
+test("replay interpolation follows the outside of a body and preserves old recordings", () => {
+  const reach = huntSpecies[0].radius + huntFishRadius
+  const boss = { x: 400, y: 200 }
+  const frames = [0, Math.PI / 3].map((angle, i) => ({
+    time: i / 12,
+    boss,
+    fish: { x: boss.x + Math.cos(angle) * reach, y: boss.y + Math.sin(angle) * reach * huntDepth },
+  }))
+  const hunt = { version: 2, duration: 1 / 12, target: 0, frames }
+  const frame = recordedFrame(hunt, 1 / 24)
+  expect(gap(frame.fish, frame.boss, 0)).toBeCloseTo(0, 8)
+  const legacy = recordedFrame({ ...hunt, version: 1 }, 1 / 24)
+  expect(legacy.fish.x).toBe((frames[0].fish.x + frames[1].fish.x) / 2)
+  expect(recordedFrame(hunt, hunt.duration).fish).toEqual(frames[1].fish)
+})
+
+test("each sword commits its damage once, on the authored contact frame", () => {
+  for (const [name, form] of Object.entries(huntSwordForms)) {
+    const hunt = new TidalHunt(newCamp())
+    hunt.fish.x = hunt.boss.x - 80
+    hunt.fish.y = hunt.boss.y
+    for (let tick = 0; tick < form.frames * 2; tick++) {
+      hunt.updateFish(1 / 60, { x: 0, y: 0, action: tick === 0 ? name : "" })
+      if (hunt.fish.age < form.impact / 30) expect(hunt.boss.hp).toBe(huntSpecies[0].health)
+    }
+    expect(hunt.events.filter((event) => event.hit === name)).toHaveLength(1)
+    expect(hunt.boss.hp).toBe(huntSpecies[0].health - form.damage)
+  }
+})
+
+test("a guarded tail sweep powers the riposte and an airborne dodge lets the dive finish on schedule", () => {
+  const hunt = new TidalHunt(newCamp())
+  Object.assign(hunt.fish, { x: hunt.boss.x - 82, y: hunt.boss.y })
+  Object.assign(hunt.boss, { angle: Math.PI, move: "sweep" })
+  hunt.phase("windup", 0.5)
+  const response = hunt.pilot()
+  expect(response.action).toBe("parry")
+  for (let i = 0; i < 76; i++) {
+    hunt.updateFish(1 / 60, i === 0 ? response : { x: 0, y: 0, action: "" })
+    hunt.updateBoss(1 / 60)
+  }
+  expect(hunt.events.filter((e) => e.guard === "parry")).toHaveLength(1)
+  expect(hunt.fish.hp).toBe(hunt.health)
+  expect(hunt.events.some((e) => e.hit === "parry")).toBe(true)
+  Object.assign(hunt.fish, { action: "vault", age: 0.8 })
+  Object.assign(hunt.boss, { move: "dive", target: { x: hunt.fish.x, y: hunt.fish.y } })
+  hunt.phase("active", 0.2)
+  hunt.updateBoss(0.21)
+  expect(hunt.fish.hp).toBe(hunt.health)
+  expect(hunt.boss.stage).toBe("recover")
+})
+
+test("new archives seek at the declared sample rate with the equipped sword stance", () => {
+  const frames = Array.from({ length: 4 }, (_, i) => ({
+    time: i / 30,
+    fish: { x: 120 + i, y: 100, action: "quick", age: i / 30 },
+    boss: { x: 300, y: 100 },
+  }))
+  const hunt = { version: 3, frameRate: 30, duration: 0.1, gear: { finish: "sword" }, target: 0, frames }
+  const frame = recordedFrame(hunt, 2 / 30)
+  expect(frame.swordStance).toBe(true)
+  expect(frame.fish.age).toBe(frames[2].fish.age)
+  expect(recordedFrame(hunt, 0).fish.x).toBe(120)
+})
+
+test("seeking a saved approach keeps the same stride and excludes skill displacement", () => {
+  const frames = [0, 8, 12, 41, 41].map((x, i) => ({
+    time: i / 30,
+    fish: { x: 100 + x, y: 100, age: 0, action: i === 2 ? "thrust" : "" },
+    boss: { x: 500 - i, y: 160, stage: "stalk", age: i / 30 },
+  }))
+  const hunt = { version: 3, target: 0, frameRate: 30, duration: 4 / 30, frames }
+  const approach = recordedFrame(hunt, 1.5 / 30)
+  expect(approach.fish.walking).toBe(true)
+  expect(approach.fish.stride).toBeCloseTo(10)
+  expect(approach.boss.stride).toBeCloseTo(1.5)
+  expect(recordedFrame(hunt, 2.5 / 30).fish.walking).toBe(false)
+  const stopped = recordedFrame(hunt, 3.5 / 30)
+  expect(stopped.fish.walking).toBe(false)
+  expect(stopped.fish.stride).toBe(12)
+  expect(recordedFrame(hunt, 1.5 / 30)).toEqual(approach)
+})
+
+test("camera framing stays fixed through closing distance, knockback, seeking and the final still", () => {
+  const frames = [120, 410, 835].map((x, i) => ({
+    time: i / 12,
+    fish: { x, y: 150 },
+    boss: { x: 60, y: 160, stage: "active" },
+  }))
+  const hunt = { version: 4, target: 0, frameRate: 12, duration: 2 / 12, frames }
+  const view = recordedFrame(hunt, 0).view
+  expect(view.width).toBeGreaterThan(775)
+  expect(recordedFrame(hunt, 0.04).view).toEqual(view)
+  expect(recordedFrame(hunt, hunt.duration).view).toEqual(view)
+})
+
+test("a rush interrupts the charged blade, a dodge build brings back a horn and the learned riposte clears the valley", () => {
+  const camp = newCamp()
+  function hunt() {
+    let seed = 9901
+    const duel = new TidalHunt(camp, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+    while (!duel.result) duel.step(1 / 60)
+    return duel
+  }
+  const first = hunt()
+  expect(first.result).toBe("lost")
+  expect(first.events.some((e) => e.move === "ram" && e.interrupted === "charge")).toBe(true)
+  Object.assign(camp.gear, { evade: "slip", finish: "counter", style: "careful" })
+  const second = hunt()
+  expect(second.result).toBe("lost")
+  expect(second.events.filter((e) => e.part)).toHaveLength(1)
+  const receipt = settleHunt(camp, {
+    version: 4,
+    target: 0,
+    gear: { ...camp.gear },
+    result: second.result,
+    part: second.boss.broken,
+    events: second.events,
+  })
+  expect(receipt.unlocked).toEqual(["pierce"])
+  expect(camp.materials.thunderhorn).toBe(1)
+  expect(camp.cleared).toEqual([])
+  camp.vitality = 2
+  camp.gear.finish = "pierce"
+  const third = hunt()
+  expect(third.result).toBe("won")
+  settleHunt(camp, {
+    version: 4,
+    target: 0,
+    gear: camp.gear,
+    result: third.result,
+    part: third.boss.broken,
+    events: third.events,
+  })
+  expect(camp.cleared).toEqual([0])
+  expect(camp.clothes).toContain("horn")
+  expect(camp.skills).toEqual(["pierce"])
+})
+
+test("an old expedition can return after upgrading without unlocking the replacement roster", () => {
+  const camp = upgradeHuntCamp({
+    cleared: [0],
+    target: 1,
+    active: { id: "archived" },
+    gear: { evade: "slip", finish: "sword", charm: "gills" },
+    dew: 31,
+  })
+  const archive = { version: 3, target: 1, result: "won", gear: camp.gear, events: [] }
+  expect(recordedSpecies(archive).id).toBe("reef")
+  expect(camp.active.id).toBe("archived")
+  settleHunt(camp, archive)
+  expect(camp.legacyCleared).toEqual([0, 1])
+  expect(camp.cleared).toEqual([])
+  expect(camp.target).toBe(0)
+  expect(camp.dew).toBe(31)
+})
+
+test("training cannot outgrow a horn or make a bad matchup automatic", () => {
+  const camp = newCamp()
+  camp.vitality = 60
+  camp.technique = 60
+  Object.assign(camp.gear, { evade: "slip", finish: "counter", style: "careful" })
+  const duel = new TidalHunt(camp, () => 0.5)
+  while (!duel.result) duel.step(1 / 60)
+  expect(duel.result).toBe("won")
+  expect(duel.boss.part).toBe(0)
+  const marsh = new TidalHunt({ ...camp, target: 1, gear: newCamp().gear }, () => 0.2)
+  while (!marsh.result) marsh.step(1 / 60)
+  expect(marsh.result).toBe("lost")
+})
+
+test("secondary actions respect unlocks, duplicates and passive combinations", () => {
+  const camp = newCamp()
+  expect(canEquip(camp, "support", "sword")).toBe(false)
+  expect(canEquip(camp, "link", "feather")).toBe(false)
+  expect(canEquip(camp, "reserve", "shield")).toBe(true)
+  Object.assign(camp.gear, { reserve: "shield", link: "burst", synergy: "chill", support: "counter" })
+  const duel = new TidalHunt(camp)
+  Object.assign(duel.boss, { move: "ram", angle: Math.PI, x: 330, y: 230 })
+  duel.phase("active", 0.3)
+  duel.updateFish(1 / 60, { action: "shield", x: 0, y: 0 })
+  duel.updateBoss(1 / 60)
+  expect(duel.fish.hp).toBe(duel.health)
+  duel.phase("active", 0.3)
+  duel.updateBoss(1 / 60)
+  duel.strike(10, "blade")
+  expect(duel.boss.hp).toBe(huntSpecies[0].health - 16)
+  duel.strike(10, "blade")
+  duel.strike(10, "blade")
+  expect(duel.boss.slowUntil).toBeGreaterThan(duel.time)
+})
+
+test("Thunderhorn rests, recharges, discharges, and can be stunned by a wall", () => {
+  const duel = new TidalHunt(newCamp())
+  duel.boss.charge = 0
+  duel.updateBoss(0.01)
+  expect(duel.boss.stage).toBe("fatigue")
+  duel.updateBoss(2)
+  expect(duel.boss.stage).toBe("recharge")
+  duel.updateBoss(2.4)
+  duel.updateBoss(0.4)
+  expect(duel.boss.move).toBe("surge")
+  expect(duel.boss.charge).toBeGreaterThan(0)
+  duel.strike(90, "counter")
+  expect(duel.boss.broken).toBe(true)
+  expect(duel.boss.stage).toBe("down")
+  Object.assign(duel.boss, { move: "ram", x: 54, angle: Math.PI })
+  duel.phase("active", 0.3)
+  duel.updateBoss(0.02)
+  expect(duel.boss.stage).toBe("down")
+  expect(duel.events.at(-1).phase).toBe("wall")
+})
+
+test("a real failed hunt can earn both a horn print and a replayable snapshot, once", () => {
+  const camp = newCamp()
+  Object.assign(camp.gear, { evade: "slip", finish: "counter", style: "careful" })
+  let seed = 9901
+  const duel = new TidalHunt(camp, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+  while (!duel.result) duel.step(1 / 60)
+  const hunt = {
+    version: 6,
+    id: "horn",
+    target: 0,
+    gear: camp.gear,
+    events: duel.events,
+    part: duel.boss.broken,
+    result: duel.result,
+    duration: duel.time,
+    battleAt: 1000,
+    battleSpan: 90,
+    frames: [{ fish: duel.fish }],
+    returns: new Date(2026, 11, 13, 19).getTime(),
+  }
+  const photos = huntMemories(camp, hunt, settleHunt(camp, hunt))
+  const trophy = photos.find((p) => p.scene === "part")
+  expect(trophy.file).toBe("thunderhorn-part")
+  expect(trophy.taken).toBeGreaterThan(1000)
+  expect(trophy.taken).toBeLessThan(91000)
+  expect(trophy.at).toBe(duel.events.find((e) => e.part).time)
+  expect(photos.some((p) => p.scene === "airborne" && p.hunt === "horn")).toBe(true)
+  expect(photos.some((p) => p.scene === "summit")).toBe(false)
+  expect(huntMemories(camp, hunt, settleHunt(camp, hunt))).toEqual([])
+  const receipt = settleHunt(camp, hunt)
+  huntMemories(camp, hunt, receipt)
+  expect(receipt.mood).toBe("practice")
+  expect(dailyMemory(camp, hunt.returns + 60000)).toBe("practice")
+  expect(dailyMemory(camp, hunt.returns + 86400000)).toBe("dream")
+  expect(dailyMemory(camp, hunt.returns + 86400001)).toBeUndefined()
+})
+
+test("a queued departure snapshots gear and splits the original duration across battles", () => {
+  const camp = newCamp()
+  camp.itinerary = "roam"
+  const plan = expeditionPlan(camp)
+  camp.gear.finish = "spray"
+  camp.itinerary = "walk"
+  const first = recordHunt({ ...camp, ...plan }, 1000)
+  expect(first.gear.finish).toBe("sword")
+  expect(first.legs).toBe(3)
+  expect(first.returns).toBe(2401000)
+  expect(first.frames.at(-1).time).toBe(first.duration)
+  const second = recordHunt({ ...camp, ...plan, leg: 2 }, first.returns)
+  expect(second.returns).toBe(4801000)
+  expect(second.id).not.toBe(first.id)
+  expect(second.leg).toBe(2)
+})
+
+test("forging consumes parts and scales only on success, and changes the equipped hunter", () => {
+  const camp = newCamp()
+  camp.materials.mossshell = 4
+  camp.shards = 2
+  forgeRelic(camp, "mossshell")
+  expect(camp.materials.mossshell).toBe(4)
+  expect(camp.relic).toBe("none")
+  camp.shards = 11
+  forgeRelic(camp, "mossshell")
+  forgeRelic(camp, "mossshell")
+  expect(camp.shards).toBe(0)
+  expect(camp.materials.mossshell).toBe(0)
+  expect(new TidalHunt(camp).health).toBe(101)
+})
+
+test("breaking the extra routes' parts stops the chained attack", () => {
+  for (const target of [3, 4]) {
+    for (const broken of [true, false]) {
+      const duel = new TidalHunt({ ...newCamp(), target })
+      Object.assign(duel.boss, { move: target === 3 ? "breath" : "dive", broken })
+      duel.phase("active", 0.1)
+      duel.updateBoss(0.11)
+      expect(duel.boss.stage).toBe(broken ? "recover" : "windup")
+      if (!broken) expect(duel.boss.move).toBe(target === 3 ? "sweep" : "dive")
+    }
+  }
+})
+
+test("field encounters and combat prints keep separate timing and collection rules", () => {
+  const camp = newCamp()
+  const hunt = recordHunt(camp, 2000)
+  hunt.anecdote = "whale"
+  const receipt = settleHunt(camp, hunt)
+  const photos = huntMemories(camp, hunt, receipt)
+  const night = photos.find((p) => p.scene === "whale")
+  expect(night.rank).toBe("rare")
+  expect(night.at).toBeUndefined()
+  expect(night.date).toBe(hunt.returns)
+  expect(receipt.prints).toBe(photos.length)
+  expect(photos.every((p) => p.hunt === hunt.id)).toBe(true)
+})
+
+test("counter waits for a real evasion and perfect timing refunds stamina", () => {
+  const camp = newCamp()
+  Object.assign(camp.gear, { finish: "counter", evade: "slip", link: "refund", style: "duelist" })
+  const duel = new TidalHunt(camp)
+  Object.assign(duel.boss, { move: "ram", angle: Math.PI, x: 335, y: 230 })
+  duel.phase("active", 0.2)
+  duel.updateFish(1 / 60, { action: "slip", x: 0, y: 1 })
+  expect(duel.pilot().action).not.toBe("counter")
+  duel.updateBoss(1 / 60)
+  expect(duel.fish.energy).toBe(84)
+  expect(duel.events.at(-1).perfect).toBe(true)
+  expect(duel.pilot().action).toBe("counter")
+})
