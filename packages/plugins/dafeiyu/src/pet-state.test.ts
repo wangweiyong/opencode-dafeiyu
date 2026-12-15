@@ -1,7 +1,7 @@
 import { expect, setSystemTime, test } from "bun:test"
 import { activity, transcript } from "./chat/messages.js"
 import { transition } from "./stage/drag.js"
-import { transitionPet } from "./stage/animation.js"
+import { napClock, transitionPet } from "./stage/animation.js"
 import { companionClock, minute } from "./desktop/clock"
 import { dockingEdge, perchBounds, placePet } from "./desktop/layout"
 
@@ -53,6 +53,23 @@ test("the side panel shrinks to fit a narrow work area and stays on screen", () 
   expect(narrow.panel).toEqual({ x: 182, y: 0, width: 318, height: 240 })
   const tiny = placePet(point, { x: 0, y: 0, width: 200, height: 170 }, "auto")
   expect(tiny.panel).toEqual({ x: 0, y: 0, width: 200, height: 170 })
+})
+
+test("sleep needs 45 uninterrupted seconds at home, including after a chain of expeditions", () => {
+  const clock = napClock(0)
+  expect(clock.remaining(44_999)).toBe(1)
+  expect(clock.remaining(45_000)).toBe(0)
+  expect(clock.expedition(true, 45_001)).toBe(true)
+  clock.reset(46_000)
+  expect(clock.remaining(100_000)).toBeUndefined()
+  expect(clock.expedition(true, 110_000)).toBe(false)
+  expect(clock.remaining(200_000)).toBeUndefined()
+  expect(clock.expedition(false, 200_000)).toBe(true)
+  expect(clock.expedition(false, 240_000)).toBe(false)
+  expect(clock.remaining(244_999)).toBe(1)
+  expect(clock.remaining(245_000)).toBe(0)
+  clock.reset(260_000)
+  expect(clock.remaining(260_000)).toBe(45_000)
 })
 
 test("idle can nap between refreshes and a fresh request supersedes the nap before it starts", () => {

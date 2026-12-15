@@ -54,82 +54,18 @@ button:focus-visible {
   cursor: grab;
   touch-action: none;
 }
-#perch-pose {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  pointer-events: none;
-}
 #pet-frame {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
   pointer-events: none;
-  display: block;
-  aspect-ratio: 1;
-  height: 100%;
-  max-width: 100%;
-  background: url("./pet-sprites/dafeiyu.webp") 0 0 / 400% 800% no-repeat;
   transform-origin: 50% 95%;
-  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 25%));
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 22%));
 }
 #stage[data-dragging] {
   cursor: grabbing;
 }
-#hunt-pose {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: no-repeat 0 0;
-}
-#stage:has(#hunt-pose:not([hidden])) :is(#perch-pose, #edge-frames) {
-  visibility: hidden;
-}
-#wake-pose {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: url("./pet-sprites/travel-clothes.webp") no-repeat 0 0 / 400% 400%;
-}
-#stage:has(#wake-pose:not([hidden])) :is(#perch-pose, #edge-frames) {
-  visibility: hidden;
-}
-#stage[data-outfit="horn"] {
-  --outfit-row: 33.3333%;
-}
-#stage[data-outfit="moss"] {
-  --outfit-row: 66.6667%;
-}
-#stage[data-outfit="plume"] {
-  --outfit-row: 100%;
-}
-#stage:is([data-outfit="horn"], [data-outfit="moss"], [data-outfit="plume"]) #pet-frame[data-clip="idle"] {
-  background-image: none;
-}
-#stage:is([data-outfit="horn"], [data-outfit="moss"], [data-outfit="plume"]) #pet-frame[data-clip="idle"]::after {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: url("./pet-sprites/travel-clothes.webp") no-repeat 0 var(--outfit-row) / 400% 400%;
-  animation: travel-blink 4s steps(1) infinite;
-}
-@keyframes travel-blink {
-  67% {
-    background-position-x: 33.3333%;
-  }
-  72% {
-    background-position-x: 66.6667%;
-  }
-  86% {
-    background-position-x: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="full"]) #stage #pet-frame[data-clip="idle"]::after {
-    animation: none;
-  }
-}
-
 #pet-menu {
   position: fixed;
   inset: auto 0 8px;
@@ -156,62 +92,17 @@ button:focus-visible {
   background: #e4e8fa;
 }
 
-/* One reversible timeline carries the standing sprite into three hand-drawn edge poses. */
-@property --perch-progress {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-html:is([data-edge="left"], [data-edge="right"]) #companion {
-  position: absolute;
-  top: 0;
-  width: 100vh;
-  transition: --perch-progress 590ms ease-in-out;
-}
-html[data-edge="left"] #companion {
-  left: 0;
-  --reach: -33%;
-}
-html[data-edge="right"] #companion {
-  right: 0;
-  --reach: 33%;
-}
-html[data-tucked] #companion {
-  --perch-progress: 1;
-}
-#perch-pose {
-  translate: calc(var(--reach, 0%) * min(1, var(--perch-progress) * 2.8)) 0;
-  opacity: clamp(0, (0.42 - var(--perch-progress)) * 12.5, 1);
-}
-#edge-frames {
-  position: absolute;
-  inset: -4px;
-  pointer-events: none;
-  background: url("./pet-sprites/dafeiyu-perch.webp") no-repeat 0 0 / 400% 100%;
-  /* Each cel has the same hand contact point at the monitor boundary. */
-  --cel: clamp(0, round(down, var(--perch-progress) * 4 - 1.45, 1), 2);
-  background-position-x: calc(var(--cel) * 100% / 3);
-  opacity: clamp(0, (var(--perch-progress) - 0.34) * 12.5, 1);
-  transform-origin: 50% 95%;
-}
-html[data-edge="left"] #edge-frames {
-  scale: -1 1;
-}
-#stage:has(#pet-frame[data-clip="nap"]) #edge-frames {
-  --cel: 3;
-}
-html[data-tucked] #stage:has(#pet-frame[data-clip="nap"]) #edge-frames {
-  animation: var(--breathing, perch-breathe) 3.2s ease-in-out infinite alternate;
+#pet-frame[data-clip="perch-nap"] {
+  animation: perch-breathe 3.2s ease-in-out infinite alternate;
 }
 @keyframes perch-breathe {
   to {
-    transform: scaleY(0.986);
+    scale: 1 0.986;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="full"]) #companion {
-    transition: none;
-    --breathing: none;
+  html:not([data-motion="full"]) #pet-frame {
+    animation: none;
   }
 }
 #break-bubble {

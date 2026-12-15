@@ -1,4 +1,20 @@
-const napDelay = 45_000
+export function napClock(now) {
+  const delay = 45_000
+  let deadline = now + delay
+  return {
+    reset(time) {
+      if (deadline !== undefined) deadline = time + delay
+    },
+    expedition(active, time) {
+      if (active === (deadline === undefined)) return false
+      deadline = active ? undefined : time + delay
+      return true
+    },
+    remaining(time) {
+      if (deadline !== undefined) return Math.max(0, deadline - time)
+    },
+  }
+}
 
 // Each pair is a column in the atlas and the time that drawing stays on screen.
 const clips = {
@@ -124,62 +140,62 @@ export function transitionPet(state, event) {
   return { type: "turning", pose, clip: state.clip, next: clip }
 }
 
-function position(row, column) {
-  return `${(column * 100) / 3}% ${(row * 100) / 7}%`
-}
+const outfits = { horn: 1, moss: 2, plume: 3 }
+const blink = [
+  [0, 2680],
+  [1, 200],
+  [2, 560],
+  [3, 560],
+]
 
-export function animatePet(sprite, signal, motion) {
-  const reduced = motion === "full" ? undefined : matchMedia("(prefers-reduced-motion: reduce)")
+export function animatePet(sprite, surface, signal, reduced) {
   let state = { type: "playing", pose: "idle", clip: "idle" }
-  let frames
+  let frameTimer
+  let outfit
   let movement
   let tapAnimation
   let peeking = false
   let napTimer
-  let greetTimer
-  let sleepAt = performance.now() + napDelay
+  const nap = napClock(performance.now())
 
   function scheduleNap() {
     clearTimeout(napTimer)
     if (peeking || document.hidden || state.pose !== "idle") return
-    const remaining = sleepAt - performance.now()
+    const remaining = nap.remaining(performance.now())
+    if (remaining === undefined) return
     if (remaining <= 0) dispatch({ type: "sleep" })
     else napTimer = setTimeout(scheduleNap, Math.ceil(remaining))
   }
 
   function interact() {
-    sleepAt = performance.now() + napDelay
+    nap.reset(performance.now())
     dispatch({ type: "wake" })
     scheduleNap()
   }
 
-  function play() {
-    clearTimeout(greetTimer)
-    frames?.cancel()
-    frames = undefined
+  function play(index = 0) {
+    clearTimeout(frameTimer)
     const name = state.clip
-    sprite.dataset.clip = name
     const clip = clips[name]
-    sprite.style.backgroundPosition = position(clip.row, clip.still)
+    const dressed = name === "idle" && outfits[outfit]
+    const frames = dressed ? blink : clip.frames
+    const still = document.hidden || reduced?.matches
+    surface.home({
+      name,
+      sheet: dressed ? "desktop-clothes" : "dafeiyu",
+      frame: (dressed || clip.row) * 4 + (still ? clip.still : frames[index][0]),
+    })
     if (document.hidden) return
-
-    const duration = clip.frames.reduce((sum, frame) => sum + frame[1], 0)
-    if (reduced?.matches) {
-      if (name === "greet") greetTimer = setTimeout(() => dispatch({ type: "end", clip: name }), duration)
+    if (still) {
+      if (name !== "greet") return
+      const duration = frames.reduce((sum, frame) => sum + frame[1], 0)
+      frameTimer = setTimeout(() => dispatch({ type: "end", clip: name }), duration)
       return
     }
-    let elapsed = 0
-    const keys = clip.frames.map(([column, hold]) => {
-      const offset = elapsed / duration
-      elapsed += hold
-      return { offset, backgroundPosition: position(clip.row, column), easing: "steps(1, end)" }
-    })
-    keys.push({ ...keys.at(-1), offset: 1 })
-    const animation = sprite.animate(keys, { duration, iterations: clip.repeats ?? Infinity, fill: "forwards" })
-    frames = animation
-    animation.onfinish = () => {
-      if (frames === animation) dispatch({ type: "end", clip: name })
-    }
+    frameTimer = setTimeout(() => {
+      if (index + 1 === frames.length && clip.repeats === 1) return dispatch({ type: "end", clip: name })
+      play((index + 1) % frames.length)
+    }, frames[index][1])
   }
 
   function dispatch(event) {
@@ -225,11 +241,10 @@ export function animatePet(sprite, signal, motion) {
     "abort",
     () => {
       clearTimeout(napTimer)
-      clearTimeout(greetTimer)
-      frames?.cancel()
+      clearTimeout(frameTimer)
       movement?.cancel()
       tapAnimation?.cancel()
-      frames = movement = tapAnimation = undefined
+      movement = tapAnimation = undefined
     },
     { once: true },
   )
@@ -237,6 +252,19 @@ export function animatePet(sprite, signal, motion) {
   scheduleNap()
   return {
     interact,
+    expedition(active, clothing) {
+      if (outfit !== clothing) {
+        outfit = clothing
+        if (state.clip === "idle") play()
+      }
+      if (!nap.expedition(active, performance.now())) return
+      dispatch({ type: "wake" })
+      scheduleNap()
+    },
+    canReact(duration) {
+      if (state.pose !== "idle" || state.clip === "nap" || state.next === "nap") return false
+      return peeking || nap.remaining(performance.now()) > duration * 1000
+    },
     perch(edge, tucked) {
       peeking = Boolean(edge) && !tucked
       interact()
@@ -244,7 +272,7 @@ export function animatePet(sprite, signal, motion) {
     show(pose) {
       if (pose === state.pose) return
       dispatch({ type: "status", pose })
-      sleepAt = performance.now() + napDelay
+      nap.reset(performance.now())
       scheduleNap()
     },
     tap() {

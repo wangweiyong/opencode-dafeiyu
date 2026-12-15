@@ -10,16 +10,15 @@
     <title>OpenCode</title>
     <link rel="preload" as="image" href="./pet-sprites/dafeiyu.webp" />
     <link rel="preload" as="image" href="./pet-sprites/dafeiyu-perch.webp" />
+    <link rel="preload" as="image" href="./pet-sprites/desktop-clothes.webp" />
+    <link rel="preload" as="image" href="./pet-sprites/desktop-motion.webp" />
     <link rel="stylesheet" href="./stage.css" />
   </head>
   <body>
     <main id="pet">
       <div id="companion">
         <button id="stage" type="button" aria-haspopup="dialog" aria-expanded="false">
-          <span id="perch-pose" aria-hidden="true"><span id="pet-frame"></span></span>
-          <span id="edge-frames" aria-hidden="true"></span>
-          <span id="hunt-pose" aria-hidden="true" hidden></span>
-          <span id="wake-pose" aria-hidden="true" hidden></span>
+          <canvas id="pet-frame" width="320" height="320" aria-hidden="true"></canvas>
         </button>
         <dialog id="pet-menu" closedby="any">
           <button id="open-hunt" type="button" disabled></button>

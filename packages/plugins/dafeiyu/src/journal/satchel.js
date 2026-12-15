@@ -4,7 +4,7 @@ import { huntSpecies, recordedSpecies } from "../game/battle/catalog.js"
 import { huntSlots } from "../game/build/loadout.js"
 import { huntLengths } from "../game/expedition/route.js"
 import { byId, button, reduced, element, task, notify } from "./dom.js"
-import { battleTime } from "./expedition.js"
+import { battleTime } from "../game/expedition/stage.js"
 import { tr, language, word, relicName, secs } from "./words.js"
 
 export function createSatchel(state, update, navigate, playTape) {

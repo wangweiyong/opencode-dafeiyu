@@ -1,6 +1,7 @@
+import { createSprite } from "./sprite.js"
 import { animatePet } from "./animation.js"
 import { enablePetDrag } from "./drag.js"
-import { animateHuntPose } from "../art/motion.js"
+import { desktopClips, expeditionPlayer } from "./expedition.js"
 import { createChatPanel } from "../chat/panel.js"
 
 const params = new URLSearchParams(location.hash.slice(1))
@@ -9,23 +10,6 @@ const labels = JSON.parse(params.get("labels"))
 const elements = new Map(Array.from(document.querySelectorAll("[id]"), (node) => [node.id, node]))
 const $ = (id) => elements.get(id)
 const stage = $("stage")
-if (new Date().getHours() >= 5 && new Date().getHours() < 12) {
-  const wake = $("wake-pose")
-  wake.hidden = false
-  const still = params.get("motion") !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches
-  const wakeup = wake.animate(
-    (still ? [2, 2] : [0, 1, 2, 2, 3]).map((col, i) => ({
-      backgroundPosition: (col * 100) / 3 + "% 0%",
-      translate: still ? "none" : ["0 55%", "0 14%", "0", "0", "0"][i],
-      easing: "steps(1,end)",
-    })),
-    { duration: still ? 700 : 2250, fill: "both" },
-  )
-  wakeup.onfinish = () => {
-    wake.hidden = true
-    wakeup.cancel()
-  }
-}
 const petMenu = $("pet-menu")
 const quitPet = $("quit-pet")
 const chat = $("chat")
@@ -36,12 +20,12 @@ let panel
 let expanded = false
 let attention
 let breakTimer
-let huntMotion
 const bubble = $("break-bubble")
 function publishAttention() {
   if (!layoutPort) return
   const busy = ["working", "tool", "approval"].includes(stage.className)
-  const reveal = busy || expanded || petMenu.open || !bubble.hidden || !!huntMotion
+  hunt.pause(busy || expanded || petMenu.open)
+  const reveal = busy || expanded || petMenu.open || !bubble.hidden || hunt.active
   const key = [busy, reveal].join("/")
   if (attention === key) return
   attention = key
@@ -75,44 +59,31 @@ window.addEventListener(
     attention = undefined
     publishAttention()
     layoutPort.onmessage = ({ data }) => {
-      if (data.type === "hunt-outfit") {
-        stage.dataset.outfit = data.outfit
+      if (data.type === "hunt-state") {
+        stage.dataset.phase = data.phase
+        player.expedition(data.phase !== "home", data.outfit)
+        hunt.sync(data)
+        publishAttention()
         return
       }
       if (data.type === "hunt-cue") {
         if (expanded || petMenu.open || ["working", "tool", "approval"].includes(stage.className)) return
+        if (data.thought && !player.canReact(desktopClips[data.form].duration)) return
         if (data.thought && bubble.hidden) {
           bubble.firstElementChild.textContent = data.thought
           bubble.hidden = false
           clearTimeout(breakTimer)
           breakTimer = setTimeout(hideBreak, 5500)
         }
-        const pose = $("hunt-pose")
-        huntMotion?.cancel()
-        pose.hidden = false
-        pose.style.scale = data.left ? "-1 1" : "1"
-        const still = params.get("motion") !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches
-        huntMotion = animateHuntPose(pose, data.form, data.row, data.duration, still, "both")
-        huntMotion.onfinish = () => {
-          huntMotion.cancel()
-          huntMotion = undefined
-          pose.hidden = true
-          publishAttention()
-        }
+        hunt.play(data)
         publishAttention()
         return
       }
       if (data.type === "perch") {
-        document.documentElement.dataset.edge = data.edge
-        document.documentElement.toggleAttribute("data-tucked", data.tucked)
         player.perch(data.edge, data.tucked)
-        if (data.tucked) {
-          const slides = $("companion").getAnimations()
-          // Reduced motion may finish the tuck by canceling a transition. Main ignores superseded revisions.
-          void Promise.allSettled(slides.map((slide) => slide.finished)).then(() => {
-            layoutPort?.postMessage({ type: "perch-settled", revision: data.revision })
-          })
-        }
+        surface.perch(data.edge, data.tucked, () => {
+          layoutPort?.postMessage({ type: "perch-settled", revision: data.revision })
+        })
         return
       }
       if (data.type === "reminder") {
@@ -142,7 +113,11 @@ window.addEventListener(
   },
   { signal: lifetime.signal },
 )
-const player = animatePet($("pet-frame"), lifetime.signal, params.get("motion"))
+const motion = params.get("motion")
+const reduced = motion === "full" ? undefined : matchMedia("(prefers-reduced-motion: reduce)")
+const surface = createSprite($("pet-frame"), lifetime.signal, reduced)
+const player = animatePet($("pet-frame"), surface, lifetime.signal, reduced)
+const hunt = expeditionPlayer(surface, lifetime.signal, reduced, publishAttention)
 const conversation = createChatPanel(
   $,
   labels,
@@ -171,7 +146,7 @@ document.documentElement.lang = params.get("lang")
 document.title = labels.title
 stage.setAttribute("aria-label", labels.toggle)
 stage.title = labels.toggle
-document.documentElement.dataset.motion = params.get("motion")
+document.documentElement.dataset.motion = motion
 petMenu.setAttribute("aria-label", labels.petName)
 $("open-hunt").textContent = labels.hunt
 $("open-hunt").onclick = () => {

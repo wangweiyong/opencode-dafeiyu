@@ -5,48 +5,40 @@ import { petAsset } from "./assets"
 
 const Cue = Schema.Struct({
   type: Schema.Literal("hunt-cue"),
-  row: Schema.Literals([0, 1, 2, 3]),
-  duration: Schema.Finite,
+  trip: Schema.String,
   left: Schema.Boolean,
   thought: Schema.optional(Schema.String),
-  form: Schema.optional(
-    Schema.Literals([
-      "charge",
-      "parry",
-      "thrust",
-      "vault",
-      "quick",
-      "stagger",
-      "home-win",
-      "home-dust",
-      "cheer",
-      "shield",
-      "hide",
-      "armor",
-      "rest",
-      "spray",
-      "run",
-      "slip",
-      "retreat",
-      "counter",
-      "blade",
-      "hammer",
-      "cannon",
-    ]),
-  ),
+  form: Schema.Literals([
+    "airborne",
+    "cling",
+    "charge",
+    "slash",
+    "leap",
+    "dodge",
+    "guard",
+    "bubble",
+    "plush",
+    "goof",
+    "home-win",
+    "home-dust",
+  ]),
 })
-const Outfit = Schema.Struct({
-  type: Schema.Literal("hunt-outfit"),
+const Expedition = Schema.Struct({
+  type: Schema.Literal("hunt-state"),
+  trip: Schema.String,
+  phase: Schema.Literals(["home", "outbound", "battle", "returning"]),
+  walking: Schema.Boolean,
+  left: Schema.Boolean,
   outfit: Schema.Literals(["maid", "horn", "moss", "plume"]),
 })
-const decode = Schema.decodeUnknownOption(Schema.Union([Cue, Outfit, NotebookAction]))
+const decode = Schema.decodeUnknownOption(Schema.Union([Cue, Expedition, NotebookAction]))
 
 export function createHuntJournal(
   pet: BrowserWindow,
   preload: string,
   lang: string,
   title: string,
-  cue: (event: typeof Cue.Type | typeof Outfit.Type) => void,
+  cue: (event: typeof Cue.Type | typeof Expedition.Type) => void,
   notebook: ReturnType<typeof createNotebook>,
 ) {
   const area = screen.getDisplayMatching(pet.getBounds()).workArea
@@ -63,7 +55,7 @@ export function createHuntJournal(
     y: Math.round(area.y + (area.height - height) / 2),
     minWidth: Math.min(width, 520),
     minHeight: Math.min(height, 420),
-    backgroundColor: "#f7f4e8",
+    backgroundColor: "#08132b",
     webPreferences: {
       partition: "persist:dafeiyu-hunting-journal",
       preload,

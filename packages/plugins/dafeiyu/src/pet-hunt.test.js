@@ -1,4 +1,5 @@
-import { huntSpecies, huntSwordForms, recordedSpecies } from "./game/battle/catalog.js"
+import { desktopClips } from "./stage/expedition.js"
+import { huntSkills, huntSpecies, huntSwordForms, recordedSpecies } from "./game/battle/catalog.js"
 import { pilot } from "./game/battle/decisions.js"
 import { TidalHunt } from "./game/battle/duel.js"
 import { huntDepth, huntFishRadius, huntMoveBody } from "./game/battle/field.js"
@@ -10,6 +11,7 @@ import { accrue } from "./game/build/training.js"
 import { newCamp, upgradeHuntCamp } from "./game/expedition/camp.js"
 import { recordHunt } from "./game/expedition/departure.js"
 import { expeditionPlan } from "./game/expedition/route.js"
+import { battleCue, expeditionState } from "./game/expedition/stage.js"
 import { settleHunt } from "./game/expedition/settlement.js"
 import { huntMemories, dailyMemory } from "./game/memory/experience.js"
 import { packLetter, nextRoadsideScene, historicLetters } from "./game/memory/postcards.js"
@@ -22,6 +24,52 @@ import { expect, test } from "bun:test"
 
 const gap = (fish, boss, target) =>
   Math.hypot(fish.x - boss.x, (fish.y - boss.y) / huntDepth) - huntSpecies[target].radius - huntFishRadius
+
+test("desktop phases follow the live recording and keep the outfit packed at departure", () => {
+  const trip = recordHunt({ ...newCamp(), outfit: "horn" }, 1_000)
+  const state = (now) => expeditionState(trip, "moss", now)
+  expect(state(trip.started)).toMatchObject({
+    phase: "outbound",
+    walking: true,
+    left: false,
+    trip: trip.id,
+    outfit: "horn",
+  })
+  expect(state(trip.battleAt).phase).toBe("battle")
+  expect(state(trip.battleAt + 60_000).phase).toBe("battle")
+  expect(state(trip.returns - 1)).toMatchObject({ phase: "returning", walking: true, left: true })
+  expect(expeditionState(undefined, "moss", trip.returns)).toMatchObject({
+    phase: "home",
+    trip: "",
+    walking: false,
+    outfit: "moss",
+  })
+})
+
+test("each battle action selects a complete desktop animation independent of replay frames", () => {
+  const events = Object.keys(huntSkills)
+    .filter((action) => action !== "stagger")
+    .map((action) => ({ action, left: true }))
+  const forms = events.map((_, index) => battleCue({ events }, index))
+  for (const cue of forms) {
+    expect(cue.left).toBe(true)
+    expect(desktopClips[cue.form].frames.length).toBeGreaterThan(1)
+  }
+  expect(new Set(forms.map((cue) => cue.form))).toEqual(
+    new Set(["slash", "charge", "dodge", "guard", "leap", "bubble", "plush"]),
+  )
+})
+
+test("a second unblocked Thunderhorn ram carries the hunter only while the horn is intact", () => {
+  const tape = simulate(newCamp(), 1)
+  const hits = tape.events.flatMap((event, i) => (event.hit === "hurt" && event.move === "ram" ? [i] : []))
+  expect(battleCue(tape, hits[0])?.form).toBe("airborne")
+  expect(battleCue(tape, hits[1])?.form).toBe("cling")
+  const broken = { ...tape, frames: tape.frames.map((frame) => ({ ...frame, boss: { ...frame.boss, broken: true } })) }
+  expect(battleCue(broken, hits[1])?.form).toBe("airborne")
+  tape.events[hits[1]].stagger = false
+  expect(battleCue(tape, hits[1])).toBeUndefined()
+})
 
 test("each route can mail its first story before returning, even on a lost hunt", async () => {
   for (const target of huntSpecies.keys()) {

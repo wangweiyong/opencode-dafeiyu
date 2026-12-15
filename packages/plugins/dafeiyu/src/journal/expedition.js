@@ -1,44 +1,22 @@
-import { huntSkills } from "../game/battle/catalog.js"
-import { recordedFrame } from "../game/replay/frames.js"
+import { battleCue, battleTime, expeditionState } from "../game/expedition/stage.js"
 import { task } from "./dom.js"
 import { word } from "./words.js"
-
-export function battleTime(hunt, now) {
-  return (((now - hunt.battleAt) / 1000) * hunt.duration) / (hunt.battleSpan ?? hunt.duration)
-}
 
 export function watchExpedition(state, update, status) {
   let cursor = 0,
     retryArrival = 0,
     expeditionTimer,
     settling = false,
-    wasWalking = false,
-    sentOutfit
-  function syncOutfit() {
-    if (state.port && state.camp && sentOutfit !== state.camp.outfit) {
-      state.port.postMessage({ type: "hunt-outfit", outfit: state.camp.outfit })
-      sentOutfit = state.camp.outfit
-    }
+    sent
+  function sync(now) {
+    if (!state.port || !state.camp) return
+    const next = expeditionState(state.active, state.camp.outfit, now)
+    if (sent && Object.keys(next).every((key) => sent[key] === next[key])) return
+    state.port.postMessage(next)
+    sent = next
   }
   async function follow(updated) {
-    if (updated.result?.mood) {
-      const mood = updated.result.mood
-      const form = {
-        practice: "slip",
-        exhausted: "home-dust",
-        proud: "cheer",
-        imitate: "vault",
-        dizzy: "stagger",
-        dream: "retreat",
-        brave: "quick",
-        sleepy: "home-dust",
-        curious: "run",
-      }[mood]
-      state.port?.postMessage({ type: "hunt-cue", form, row: 0, duration: 1.65, left: false, thought: word(mood) })
-    }
-    syncOutfit()
     if (state.camp.active && state.active?.id !== state.camp.active.id) {
-      wasWalking = false
       state.active = updated.result?.frames ? updated.result : await state.ledger.read("replays", state.camp.active.id)
       const elapsed = battleTime(state.active, Date.now())
       const next = state.active.events.findIndex((e) => e.time >= elapsed)
@@ -50,37 +28,33 @@ export function watchExpedition(state, update, status) {
       clearInterval(expeditionTimer)
       expeditionTimer = undefined
     }
+    sync(Date.now())
+    if (updated.result?.mood) {
+      const mood = updated.result.mood
+      const form = {
+        practice: "dodge",
+        exhausted: "home-dust",
+        proud: "home-win",
+        imitate: "plush",
+        dizzy: "goof",
+        dream: "home-dust",
+        brave: "home-win",
+        sleepy: "home-dust",
+        curious: "goof",
+      }[mood]
+      state.port?.postMessage({ type: "hunt-cue", form, trip: "", left: false, thought: word(mood) })
+    }
   }
   async function pulse() {
     if (!state.active) return
-    const now = Date.now(),
-      t = battleTime(state.active, now)
-    let usedSkill = false
+    const now = Date.now()
+    const t = battleTime(state.active, now)
+    sync(now)
     while (cursor < state.active.events.length && state.active.events[cursor].time <= t) {
-      const e = state.active.events[cursor++],
-        skill = huntSkills[e.hit === "hurt" && e.stagger !== false ? "stagger" : e.action]
-      if (skill && t - e.time < 0.3) {
-        usedSkill = true
-        state.port?.postMessage({
-          type: "hunt-cue",
-          row: skill.row ?? 0,
-          form: e.hit === "hurt" ? "stagger" : e.action,
-          duration: skill.duration,
-          left: e.action === "retreat" ? !e.left : !!e.left,
-        })
-      }
-    }
-    if (state.port && t >= 0 && t < state.active.duration) {
-      const fish = recordedFrame(state.active, t).fish
-      if (!usedSkill && fish.walking && !wasWalking && !fish.action)
-        state.port.postMessage({
-          type: "hunt-cue",
-          row: 0,
-          form: "run",
-          duration: 0.72,
-          left: Math.cos(fish.angle) < 0,
-        })
-      wasWalking = fish.walking && !fish.action
+      const index = cursor++
+      if (!state.port || t - state.active.events[index].time >= 0.3) continue
+      const cue = battleCue(state.active, index)
+      if (cue) state.port.postMessage({ type: "hunt-cue", trip: state.active.id, ...cue })
     }
     status()
     if (now < state.active.returns || now < retryArrival || settling) return
@@ -94,8 +68,7 @@ export function watchExpedition(state, update, status) {
         if (!state.active)
           state.port?.postMessage({
             type: "hunt-cue",
-            row: 0,
-            duration: 1.7,
+            trip: "",
             left: false,
             form: trip.result === "won" ? "home-win" : "home-dust",
           })
@@ -108,8 +81,8 @@ export function watchExpedition(state, update, status) {
     pulse,
     follow,
     connected() {
-      sentOutfit = undefined
-      syncOutfit()
+      sent = undefined
+      sync(Date.now())
     },
   }
 }
