@@ -1,6 +1,7 @@
 import { Wordmark } from "@opencode/ui/wordmark"
 import type { Platform } from "@opencode/app/desktop"
 import { createSignal, onCleanup, onMount, Show } from "solid-js"
+import whale from "../../../../plugins/ember-whale/src/whale.svg?url"
 import appIcon from "../../../icons/dafeiyu.png"
 import "./splash.css"
 
@@ -36,9 +37,16 @@ export function LoadingSplash(props: {
     }
 
     const play = () => {
-      const image = localStorage.getItem(key)
+      const cached = localStorage.getItem(key)
 
-      if (!image?.startsWith("data:image/svg+xml;charset=utf-8,")) return
+      // The local desktop can finish startup before the plugin has supplied its first image.
+      const image = cached?.startsWith("data:image/svg+xml;charset=utf-8,")
+        ? cached
+        : import.meta.env.VITE_OPENCODE_CHANNEL === "local"
+          ? whale
+          : undefined
+
+      if (!image) return
 
       window.removeEventListener(key, play)
       props.onArtStart()
