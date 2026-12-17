@@ -1,7 +1,7 @@
 import { recordedSpecies } from "../battle/catalog.js"
 import { accrue } from "../build/training.js"
 import { upgradeHuntCamp, newCamp } from "../expedition/camp.js"
-import { historicLetters } from "../memory/postcards.js"
+import { hasPostcards, historicLetters } from "../memory/postcards.js"
 
 function journalRequest(request) {
   return new Promise((resolve, reject) => {
@@ -10,19 +10,20 @@ function journalRequest(request) {
   })
 }
 
-// V2 snapshots have a replay timestamp but no illustration. Night cards have neither.
-function removeReplayPrints(tx) {
+function removeRetiredPrints(tx) {
   const letters = tx.objectStore("postcards")
   const hunts = tx.objectStore("hunts")
   const camps = tx.objectStore("camp")
   const all = letters.getAll()
   all.onsuccess = () => {
-    const snapshots = all.result.filter((p) => p.hunt && p.at != null && !p.file)
-    if (!snapshots.length) return
-    const removed = new Set(snapshots.map((p) => p.id))
+    // V2 replay snapshots have a timestamp but no file. Night cards have neither.
+    const retired = all.result.filter((p) => (p.file ? !hasPostcards(recordedSpecies(p)) : p.hunt && p.at != null))
+    if (!retired.length) return
+    const removed = new Set(retired.map((p) => p.id))
     for (const id of removed) letters.delete(id)
     const kept = all.result.filter((p) => !removed.has(p.id))
-    for (const id of new Set(snapshots.map((p) => p.hunt))) {
+    const prints = retired.filter((p) => p.hunt)
+    for (const id of new Set(prints.map((p) => p.hunt))) {
       const entry = hunts.get(id)
       entry.onsuccess = () => {
         if (!entry.result) return
@@ -34,7 +35,7 @@ function removeReplayPrints(tx) {
     current.onsuccess = () => {
       const camp = current.result
       if (!camp) return
-      const keys = new Set(snapshots.map((p) => recordedSpecies(p).id + "/" + p.scene))
+      const keys = new Set(prints.map((p) => recordedSpecies(p).id + "/" + p.scene))
       camp.collected = camp.collected.filter((key) => !keys.has(key))
       // Deliveries from the same hunt arrive together. Unread mail covers the newest deliveries.
       const newest = all.result.sort((a, b) => b.date - a.date)
@@ -47,9 +48,9 @@ function removeReplayPrints(tx) {
 
 export async function openArchive() {
   const boot = Date.now()
-  const opening = indexedDB.open("dafeiyu-hunting-journal", 3)
+  const opening = indexedDB.open("dafeiyu-hunting-journal", 4)
   opening.onupgradeneeded = (event) => {
-    if (event.oldVersion === 2) return removeReplayPrints(opening.transaction)
+    if (event.oldVersion >= 2) return removeRetiredPrints(opening.transaction)
     const db = opening.result
     const letters = db.createObjectStore("postcards")
     if (event.oldVersion === 0) {
@@ -85,10 +86,11 @@ export async function openArchive() {
     const now = Date.now()
     accrue(camp, boot, now)
     const archive = {
+      read: (store, key) => journalRequest(tx.objectStore(store).get(key)),
       add: (store, record) => tx.objectStore(store).add(record, record.id),
       all: (store) => journalRequest(tx.objectStore(store).getAll()),
     }
-    const result = edit(camp, archive, now)
+    const result = await edit(camp, archive, now)
     table.put(camp, "camp")
     await done
     return { camp, result }

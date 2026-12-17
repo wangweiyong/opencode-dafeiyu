@@ -1,7 +1,7 @@
 import { drawNightCard } from "../art/night.js"
 import { recordedSpecies } from "../game/battle/catalog.js"
 import { byId, button, task, element } from "./dom.js"
-import { tr, word, postcards, language, roadsideNotes, notes, relicName, secs } from "./words.js"
+import { tr, word, language, roadsideNotes, notes, relicName, secs } from "./words.js"
 
 export function createMail(state, update, openReplay) {
   function canReadMail() {
@@ -17,7 +17,7 @@ export function createMail(state, update, openReplay) {
   async function showLetters() {
     if (state.page !== "album") return
     const inbox = await state.ledger.inbox(canReadMail())
-    const letters = (await inbox.result)
+    const letters = inbox.result
       .filter((p) => !state.albumHunt || p.hunt === state.albumHunt)
       .sort((a, b) => b.date - a.date)
     await update(inbox)
@@ -43,12 +43,9 @@ export function createMail(state, update, openReplay) {
         const scene = letter.scene ?? file.slice(species.id.length + 1)
         const note = !file
           ? word(scene)
-          : species.post
-            ? postcards[file.split("-")[0]].find((item) => item.file === file).note[language]
-            : (roadsideNotes[scene]?.[language] ??
-              notes[letter.target]?.[["encounter", "part", "summit"].indexOf(scene)]?.[language] ??
-              postcards[species.id]?.find((p) => p.file === file)?.note[language] ??
-              "")
+          : (roadsideNotes[scene]?.[language] ??
+            notes[letter.target]?.[["encounter", "part", "summit"].indexOf(scene)]?.[language] ??
+            "")
         const picture = file ? new Image() : element("canvas")
         if (file) {
           picture.loading = "lazy"

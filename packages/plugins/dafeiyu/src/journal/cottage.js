@@ -33,7 +33,8 @@ export function createCottage(state) {
   }, 1000)
   return () => {
     const { camp, active } = state
-    byId("room-pet").dataset.outfit = active?.outfit ?? camp.outfit
+    byId("room-pet").hidden = !!active
+    byId("room-pet").dataset.outfit = camp.outfit
     byId("room-level").textContent = "Lv." + (1 + Math.floor(camp.xp / 120))
     byId("room-xp").value = camp.xp % 120
     byId("xp-text").textContent = (camp.xp % 120) + "/120"

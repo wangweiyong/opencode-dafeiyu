@@ -1,7 +1,7 @@
 import { recordedSpecies } from "../game/battle/catalog.js"
 import { huntSlots, canEquip } from "../game/build/loadout.js"
 import { compareBuilds } from "../game/training/comparison.js"
-import { byId, element, button, task, notify } from "./dom.js"
+import { byId, element, button, task } from "./dom.js"
 import { word, tr, language } from "./words.js"
 
 export function createLab(state, update, playTape) {
@@ -25,16 +25,7 @@ export function createLab(state, update, playTape) {
           String(i),
         ),
       )
-    const trial = { gear, target: tape.target, relic: tape.relic ?? "none" }
-    const queue = button(word("schedule") + " · " + word(state.camp.itinerary), () =>
-      task(async () => {
-        const result = await state.ledger.queueTrial(trial)
-        await update(result)
-        if (result.result) dialog.close()
-        else notify(tr("请检查行程是否已满，或模组是否已解锁。", "Check the queue and module unlocks."))
-      }),
-    )
-    queue.disabled = state.camp.plan.length >= 5
+    const trial = { gear, relic: tape.relic ?? "none" }
     const save = button(tr("保存为预设", "Save kit"), () =>
       task(async () => {
         const result = await state.ledger.save(Number(select.value), trial)
@@ -44,8 +35,8 @@ export function createLab(state, update, playTape) {
     )
     byId("lab-title").textContent = word("lab") + " · " + recordedSpecies(tape).name[language]
     byId("lab-help").textContent = tr(
-      "沿用这场的属性和潮印，左右两组使用相同种子。试炼没有掉落，也不改变行程。",
-      "Original stats and sigil. Matched seeds, no rewards or itinerary changes.",
+      "沿用这场的属性和潮印，左右两组使用相同种子。试炼没有掉落，也不影响远征。",
+      "Original stats and sigil. Matched seeds, no rewards or changes to expeditions.",
     )
     if (!tape.seed)
       byId("lab-help").textContent += tr(
@@ -119,7 +110,6 @@ export function createLab(state, update, playTape) {
       button(tr("对照 10 场", "Compare 10"), () => run(10)),
       select,
       save,
-      queue,
     )
     controls.replaceChildren(...slotInputs, actions)
     refresh()

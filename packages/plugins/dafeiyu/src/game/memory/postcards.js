@@ -5,8 +5,13 @@ const roadsideScenes = {
   mossshell: ["fireflies", "encounter"],
   cloudwing: ["kerchief", "encounter"],
 }
+export function hasPostcards(species) {
+  return Object.hasOwn(roadsideScenes, species.id)
+}
+
 export function nextRoadsideScene(species, last) {
-  const scenes = roadsideScenes[species] ?? ["outward", "encounter"]
+  const scenes = roadsideScenes[species]
+  if (!scenes) return
   return scenes[(scenes.indexOf(last) + 1) % scenes.length]
 }
 export function packLetter(camp, hunt) {
@@ -14,19 +19,20 @@ export function packLetter(camp, hunt) {
   const last = camp.lastStory?.[species]
   if (last && Math.random() < 0.45) return
   const scene = nextRoadsideScene(species, last)
-  const file = recordedSpecies(hunt).post?.[Number(scene === "encounter")] ?? species + "-" + scene
+  if (!scene) return
+  const file = species + "-" + scene
   const date = Math.round(hunt.started + (hunt.battleAt - hunt.started) * (0.4 + 0.45 * Math.random()))
   return { id: hunt.id, date, version: hunt.version, target: hunt.target, file, scene }
 }
 
 export function historicLetters(entry) {
-  const species = recordedSpecies(entry).id
-  const older = { ash: ["embers", "shelter"], reef: ["boat", "tracks"], storm: ["kite", "letter"] }
+  const species = recordedSpecies(entry)
+  if (!hasPostcards(species)) return []
   return entry.photos.map((p, i) => ({
     id: entry.id + "/" + i,
     date: entry.date,
     version: entry.version,
     target: entry.target,
-    file: species + "-" + (p.scene ?? older[species][i]),
+    file: species.id + "-" + p.scene,
   }))
 }

@@ -88,7 +88,6 @@ export const huntSpecies = [
   {
     id: "lantern",
     field: "thunderhorn",
-    post: ["reef-boat", "reef-tracks"],
     name: ["灯潮镰蜥", "Lanternfin"],
     place: ["荧光浅滩", "Glimmer Shoals"],
     health: 640,
@@ -103,7 +102,6 @@ export const huntSpecies = [
   {
     id: "aurora",
     field: "thunderhorn",
-    post: ["storm-kite", "storm-letter"],
     name: ["极光雪隼", "Aurora falcon"],
     place: ["永夜雪原", "Nightfall Snowfield"],
     health: 760,

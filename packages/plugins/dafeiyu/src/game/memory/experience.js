@@ -1,4 +1,5 @@
 import { recordedSpecies } from "../battle/catalog.js"
+import { hasPostcards } from "./postcards.js"
 
 function nightScene(target) {
   return target % 2 ? "stars" : "whale"
@@ -6,7 +7,7 @@ function nightScene(target) {
 
 export function collectibleScenes(species, target) {
   const night = nightScene(target)
-  return species.post ? [night] : ["part", "summit", night]
+  return hasPostcards(species) ? ["part", "summit", night] : [night]
 }
 
 export function huntMemories(camp, hunt, receipt) {
@@ -42,11 +43,13 @@ export function huntMemories(camp, hunt, receipt) {
       level: hunt.rank,
     })
   }
-  if (!species.post && part) add("part", part.time, species.id + "-part")
-  if (!species.post && receipt.discovery) add("summit", hunt.duration, species.id + "-summit")
+  if (hasPostcards(species)) {
+    if (part) add("part", part.time, species.id + "-part")
+    if (receipt.discovery) add("summit", hunt.duration, species.id + "-summit")
+  }
   if (hunt.anecdote === "stars" || hunt.anecdote === "whale") add(hunt.anecdote)
   if (won || part) memory.brave++
-  if (losses || hunt.itinerary === "roam") memory.sleepy++
+  if (losses || hunt.anecdote === "nap") memory.sleepy++
   if (hunt.anecdote) memory.curious++
   receipt.trait =
     memory.brave > memory.sleepy && memory.brave >= memory.curious
@@ -76,12 +79,10 @@ export function dailyMemory(camp, now) {
   }
 }
 
-export function travelStory(camp, minutes) {
-  if (minutes >= 120 && Math.random() < 0.14) return nightScene(camp.target)
+export function travelStory(camp) {
+  if (Math.random() < 0.14) return nightScene(camp.target)
   const memory = camp.memory
-  if (Math.random() > (minutes >= 120 ? 1 : minutes >= 60 ? 0.8 : minutes ? 0.5 : 0.12)) return
-  const options = ["snack", "stone", "chase"]
-  if (minutes >= 30) options.push("fishing")
+  const options = ["snack", "stone", "chase", "fishing"]
   if (memory?.sleepy > memory?.brave) options.push("nap", "nap")
   if (memory?.brave) options.push("rescue")
   return options[Math.floor(Math.random() * options.length)]

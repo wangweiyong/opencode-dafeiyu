@@ -138,11 +138,6 @@
   width: 8%;
   height: 8%;
 }
-#cottage .room-object[data-page="camp"] {
-  left: 79%;
-  top: 75%;
-  height: 18%;
-}
 #cottage #room-pet {
   position: absolute;
   left: 36%;
@@ -257,7 +252,10 @@
   overflow: hidden;
   border-radius: inherit;
 }
-.face::before {
+#cottage:has(#room-pet:not([hidden])) .face svg {
+  display: none;
+}
+#cottage:has(#room-pet:not([hidden])) .face::before {
   content: "";
   position: absolute;
   width: 168%;
@@ -398,8 +396,18 @@
   font-size: inherit;
   line-height: 1.27;
 }
-#cottage #room-trip:is(:hover, :focus-visible) {
-  background-color: #233f6a8a;
+#cottage #watch {
+  justify-self: start;
+  margin-top: 0.4em;
+  padding: 0.28em 0.95em;
+  color: #eaf8ff;
+  background: #203961c9;
+  border: 1px solid #9ec7e8a6;
+  border-radius: 1em;
+  font-size: 1em;
+}
+#cottage #watch:hover {
+  background: #36577e;
 }
 #room-trip::before,
 #room-trip::after {

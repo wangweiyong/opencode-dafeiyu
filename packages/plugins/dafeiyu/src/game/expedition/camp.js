@@ -10,7 +10,7 @@ export const newCamp = () => ({
   trainedMs: 0,
   lastTick: Date.now(),
   crafted: false,
-  plan: [],
+  lastDeparture: 0,
   presets: [],
   relics: {},
   relic: "none",
@@ -23,12 +23,17 @@ export const newCamp = () => ({
   skills: [],
   clothes: ["maid"],
   outfit: "maid",
-  itinerary: "short",
   collected: [],
 })
 export function upgradeHuntCamp(camp) {
   camp.gear = { ...extraSlots, ...camp.gear }
-  camp.plan ??= []
+  delete camp.plan
+  delete camp.itinerary
+  delete camp.nextOutingAt
+  if (camp.active) {
+    delete camp.active.next
+    delete camp.active.remaining
+  }
   camp.presets ??= []
   camp.relics ??= {}
   camp.relic ??= "none"
@@ -38,6 +43,7 @@ export function upgradeHuntCamp(camp) {
   return {
     ...newCamp(),
     ...camp,
+    lastDeparture: camp.lastDeparture,
     roster: 4,
     target: 0,
     cleared: [],

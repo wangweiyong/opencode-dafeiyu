@@ -86,7 +86,6 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
         "text-button",
       ),
     )
-    if (entry.legs > 1) card.append(element("small", "", word(entry.itinerary) + " · " + entry.leg + "/" + entry.legs))
     if (entry.rank) card.append(element("p", "hint", relicName(entry.relic, entry.rank)))
     if (entry.prints)
       card.append(

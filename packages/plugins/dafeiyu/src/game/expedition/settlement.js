@@ -3,8 +3,7 @@ import { recordedSpecies } from "../battle/catalog.js"
 export function settleHunt(camp, hunt) {
   const modern = hunt.version >= 4
   const species = recordedSpecies(hunt)
-  const reward =
-    (hunt.result === "won" ? 2 : 1) + (hunt.legs > 1 ? 1 : 0) + Number(Object.values(hunt.gear).includes("gather"))
+  const reward = (hunt.result === "won" ? 2 : 1) + Number(Object.values(hunt.gear).includes("gather"))
   camp.shards += reward
   const cleared = modern ? camp.cleared : (camp.legacyCleared ??= [])
   const discovery = hunt.result === "won" && !cleared.includes(hunt.target)
@@ -29,9 +28,6 @@ export function settleHunt(camp, hunt) {
     discovery,
     relic: hunt.relic,
     rank: hunt.rank,
-    leg: hunt.leg,
-    legs: hunt.legs,
-    itinerary: hunt.itinerary,
     part: hunt.part,
     unlocked,
     anecdote: hunt.anecdote,

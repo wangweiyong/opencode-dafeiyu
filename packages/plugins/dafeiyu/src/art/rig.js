@@ -3,10 +3,10 @@ import { huntMoves } from "../game/battle/catalog.js"
 import huntBeastData from "../../assets/generated/rigs.json"
 // A Canvas player for the region attachments and linear bone tracks used by the five Spine 4.2 rigs.
 export class HuntBeast {
-  constructor(id) {
+  constructor(id, texture = "./monster-rig/" + id + ".png", skin) {
     const { data, regions } = huntBeastData[id]
     this.image = new Image()
-    this.image.src = "./monster-rig/" + id + ".png"
+    this.image.src = texture
     this.id = id
     this.clips = data.animations
     this.brokenScale = id === "thunderhorn" ? 0.37 : 0.62
@@ -17,11 +17,12 @@ export class HuntBeast {
       return bone
     })
     this.slots = data.slots.map((slot) => {
-      const region = data.skins[0].attachments[slot.name][slot.attachment]
+      const attachment = data.skins[0].attachments[slot.name][slot.attachment]
+      const region = skin ? { ...attachment, ...skin.layout[slot.name] } : attachment
       return {
         bone: bones.get(slot.bone),
         region,
-        rect: regions[region.path ?? slot.attachment],
+        rect: (skin?.regions ?? regions)[region.path ?? slot.attachment],
         color: slot.color,
         image: this.image,
       }

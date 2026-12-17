@@ -1,44 +1,40 @@
 import { dailyMemory, huntMemories } from "../memory/experience.js"
 import { deliverLetter, collectMail } from "../memory/mail.js"
 import { historicLetters } from "../memory/postcards.js"
-import { depart } from "./departure.js"
-import { nextOuting, expeditionPlan } from "./route.js"
+import { depart, departureToday } from "./departure.js"
 import { settleHunt } from "./settlement.js"
 
-export function advance(camp, archive, now) {
+// Advance and settle in the same IndexedDB transaction, including on the first tick after sleep.
+export async function advance(camp, archive, now) {
+  const start = departureToday(now)
+  if (camp.lastDeparture == null) {
+    // An existing save may already have hunted today under the old schedule.
+    const last = camp.active
+      ? await archive.read("replays", camp.active.id)
+      : camp.latest && (await archive.read("hunts", camp.latest))
+    camp.lastDeparture = last ? departureToday(last.started ?? last.date) : 0
+  }
+  deliverLetter(camp, archive, now)
   if (camp.active) {
+    if (now < camp.active.returns) return
+    const hunt = await archive.read("replays", camp.active.id)
+    arrive(camp, archive, hunt)
+  }
+  if (now >= start && camp.lastDeparture < start) {
+    const hunt = depart(camp, archive, start)
     deliverLetter(camp, archive, now)
-    return
+    if (now < hunt.returns) return hunt
+    arrive(camp, archive, hunt)
   }
   const mood = dailyMemory(camp, now)
   if (mood) return { mood }
-  camp.nextOutingAt ??= nextOuting(now, !camp.latest)
-  if (now < camp.nextOutingAt) return
-  const hunt = depart(
-    camp,
-    archive,
-    camp.plan.length ? camp.nextOutingAt : now,
-    camp.plan.shift() ?? expeditionPlan(camp),
-  )
-  deliverLetter(camp, archive, now)
-  return hunt
 }
 
-// Complete only a due, active recording. Continue its legs before consuming the next saved plan.
-export function arrive(camp, archive, now, hunt) {
-  if (camp.active?.id !== hunt.id || now < camp.active.returns) return
-  deliverLetter(camp, archive, now)
-  const remaining = camp.active.remaining ?? []
-  const next = camp.active.next
+function arrive(camp, archive, hunt) {
   const receipt = settleHunt(camp, hunt)
   if (hunt.version >= 6) {
     for (const photo of huntMemories(camp, hunt, receipt)) collectMail(camp, archive, photo)
   }
-  if (remaining.length) camp.active = { ...remaining[0], remaining: remaining.slice(1) }
-  else if (next || camp.plan.length) {
-    depart(camp, archive, hunt.returns, next ?? camp.plan.shift())
-    deliverLetter(camp, archive, now)
-  } else camp.nextOutingAt = nextOuting(now, false)
   if (hunt.photos) {
     const letters = historicLetters({ ...receipt, photos: hunt.photos })
     for (const [i, letter] of letters.entries()) {

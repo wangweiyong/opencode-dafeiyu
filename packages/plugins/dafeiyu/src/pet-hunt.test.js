@@ -10,10 +10,11 @@ import { canEquip, forgeRelic } from "./game/build/loadout.js"
 import { accrue } from "./game/build/training.js"
 import { newCamp, upgradeHuntCamp } from "./game/expedition/camp.js"
 import { recordHunt } from "./game/expedition/departure.js"
-import { expeditionPlan } from "./game/expedition/route.js"
+import { advance } from "./game/expedition/journey.js"
 import { battleCue, expeditionState } from "./game/expedition/stage.js"
 import { settleHunt } from "./game/expedition/settlement.js"
-import { huntMemories, dailyMemory } from "./game/memory/experience.js"
+import { huntMemories, dailyMemory, collectibleScenes } from "./game/memory/experience.js"
+import { deliverLetter } from "./game/memory/mail.js"
 import { packLetter, nextRoadsideScene, historicLetters } from "./game/memory/postcards.js"
 import { recordedFrame } from "./game/replay/frames.js"
 import { simulate } from "./game/replay/recording.js"
@@ -71,8 +72,8 @@ test("a second unblocked Thunderhorn ram carries the hunter only while the horn 
   expect(battleCue(tape, hits[1])).toBeUndefined()
 })
 
-test("each route can mail its first story before returning, even on a lost hunt", async () => {
-  for (const target of huntSpecies.keys()) {
+test("the first three routes mail illustrated stories before returning, even on a lost hunt", async () => {
+  for (const target of [0, 1, 2]) {
     const trip = { id: "outing", version: 5, target, started: 100, battleAt: 2100, returns: 10000, result: "lost" }
     const letter = packLetter(newCamp(), trip)
     expect(letter.date).toBeGreaterThan(trip.started)
@@ -89,17 +90,29 @@ test("Thunder Valley rotates the bridge postcard with both original scenes", () 
   expect(nextRoadsideScene("thunderhorn", "bridge")).toBe("paperboat")
   expect(nextRoadsideScene("thunderhorn", "paperboat")).toBe("encounter")
   expect(nextRoadsideScene("thunderhorn", "encounter")).toBe("bridge")
-  expect(nextRoadsideScene("lantern", "outward")).toBe("encounter")
 })
 
-test("historical prints keep the right art, original dates and distinct identities", () => {
+test("the last two routes keep night cards but skip new and pending illustrated letters", () => {
+  for (const target of [3, 4]) {
+    const camp = newCamp()
+    const trip = { id: "outing", version: 7, target, started: 100, battleAt: 2100 }
+    expect(packLetter(camp, trip)).toBeUndefined()
+    expect(collectibleScenes(huntSpecies[target], target)).toEqual([target === 3 ? "stars" : "whale"])
+    camp.active = { letter: { ...trip, date: 1500 } }
+    deliverLetter(camp, {}, 1600)
+    expect(camp.active.letter).toBeUndefined()
+    expect(camp.unreadMail).toBeUndefined()
+  }
+})
+
+test("historical prints skip retired illustrations and keep original dates and distinct identities", () => {
   const old = { id: "archive", version: 3, date: 1200, target: 1, photos: [{ at: 1 }, { at: 2 }] }
-  expect(historicLetters(old).map((p) => [p.id, p.date, p.file])).toEqual([
-    ["archive/0", 1200, "reef-boat"],
-    ["archive/1", 1200, "reef-tracks"],
+  expect(historicLetters(old)).toEqual([])
+  const newer = { ...old, version: 4, photos: [{ scene: "part" }, { scene: "summit" }] }
+  expect(historicLetters(newer).map((p) => [p.id, p.date, p.file])).toEqual([
+    ["archive/0", 1200, "mossshell-part"],
+    ["archive/1", 1200, "mossshell-summit"],
   ])
-  const newer = { ...old, version: 4, photos: [{ at: 1, scene: "summit" }] }
-  expect(historicLetters(newer)[0].file).toBe("mossshell-summit")
 })
 
 test("a hunter stops at the near face even when the requested step ends beyond the monster", () => {
@@ -412,21 +425,59 @@ test("a hunt without milestone artwork only adds a night card, even on a close f
   expect(receipt.moments).toHaveLength(4)
 })
 
-test("a queued departure snapshots gear and splits the original duration across battles", () => {
+test("one autonomous eight-hour hunt per local day, including reloads and a late check-in", async () => {
+  const at = (day, hour) => new Date(2026, 11, day, hour).getTime()
+  const records = new Map()
+  const archive = {
+    add(store, record) {
+      const key = store + "/" + record.id
+      expect(records.has(key)).toBe(false)
+      records.set(key, record)
+    },
+    read: (store, id) => records.get(store + "/" + id),
+  }
   const camp = newCamp()
-  camp.itinerary = "roam"
-  const plan = expeditionPlan(camp)
+  camp.cleared = [0]
+  await advance(camp, archive, at(17, 9) - 1)
+  expect(camp.active).toBeNull()
+  const first = await advance(camp, archive, at(17, 9))
+  expect(first.target).toBe(1)
+  expect(first.started).toBe(at(17, 9))
+  expect(first.returns).toBe(at(17, 17))
   camp.gear.finish = "spray"
-  camp.itinerary = "walk"
-  const first = recordHunt({ ...camp, ...plan }, 1000)
   expect(first.gear.finish).toBe("sword")
-  expect(first.legs).toBe(3)
-  expect(first.returns).toBe(2401000)
-  expect(first.frames.at(-1).time).toBe(first.duration)
-  const second = recordHunt({ ...camp, ...plan, leg: 2 }, first.returns)
-  expect(second.returns).toBe(4801000)
-  expect(second.id).not.toBe(first.id)
-  expect(second.leg).toBe(2)
+  const saved = upgradeHuntCamp(structuredClone(camp))
+  await advance(saved, archive, at(17, 17) - 1)
+  expect(saved.active.id).toBe(first.id)
+  await advance(saved, archive, at(17, 17))
+  expect(saved.active).toBeNull()
+  expect(saved.latest).toBe(first.id)
+  const balance = saved.shards
+  await advance(saved, archive, at(17, 23))
+  await advance(saved, archive, at(18, 8))
+  expect(saved.shards).toBe(balance)
+  await advance(saved, archive, at(18, 19))
+  expect(saved.active).toBeNull()
+  expect(saved.latest).not.toBe(first.id)
+  expect(archive.read("hunts", saved.latest).date).toBe(at(18, 17))
+  expect([...records.keys()].filter((k) => k.startsWith("replays/"))).toHaveLength(2)
+})
+
+test("legacy queues are retired without dispatching twice on the migration day", async () => {
+  const now = new Date(2026, 11, 17, 14).getTime()
+  const camp = upgradeHuntCamp({
+    ...newCamp(),
+    lastDeparture: undefined,
+    latest: "old",
+    plan: [{}],
+    itinerary: "short",
+    nextOutingAt: now - 1,
+  })
+  expect(camp).not.toHaveProperty("plan")
+  expect(camp).not.toHaveProperty("itinerary")
+  await advance(camp, { read: () => ({ date: now - 5000 }) }, now)
+  expect(camp.active).toBeNull()
+  expect(camp.latest).toBe("old")
 })
 
 test("forging consumes parts and scales only on success, and changes the equipped hunter", () => {

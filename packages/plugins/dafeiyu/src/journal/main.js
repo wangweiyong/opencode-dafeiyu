@@ -8,7 +8,6 @@ import { createLog } from "./log.js"
 import { createMail } from "./mail.js"
 import { createNotebookPage } from "./notebook.js"
 import { createPlayer } from "./replay.js"
-import { createSatchel } from "./satchel.js"
 import { word, language, tr } from "./words.js"
 import { createWorkshop } from "./workshop.js"
 
@@ -23,12 +22,10 @@ const renderCottage = createCottage(state)
 const player = createPlayer(state, () => mail.readVisibleMail())
 const mail = createMail(state, update, player.openReplay)
 const showLetters = mail.showLetters
-const satchel = createSatchel(state, update, navigate, player.playTape)
-const status = satchel.status
-const expedition = watchExpedition(state, update, status)
+const expedition = watchExpedition(state, update, player.playTape)
 const pulse = expedition.pulse
 const renderBench = createWorkshop(state, update)
-const showGuide = createGuide(state, update, navigate, player.openReplay)
+const showGuide = createGuide(state, navigate, player.openReplay)
 const notebook = createNotebookPage(state, navigate, player.openReplay)
 const openLab = createLab(state, update, player.playTape)
 const showLog = createLog(state, navigate, player.openReplay, openLab, notebook.writeNote)
@@ -47,16 +44,14 @@ window.addEventListener("message", (event) => {
 async function update(operation) {
   const updated = await operation
   const received = updated.camp.latestLetter !== state.camp?.latestLetter
+  const returned = updated.camp.latest && updated.camp.latest !== state.camp?.latest
   state.camp = updated.camp
   await expedition.follow(updated)
-  const returned = state.camp.latest && state.camp.latest !== state.latest?.id
-  if (returned) state.latest = await state.ledger.read("hunts", state.camp.latest)
   render()
   if (state.page === "notebook" && (returned || received)) await notebook.refresh()
-  if (state.page === "log" && returned) await showLog()
+  if (state.page === "log" && (returned || received)) await showLog()
   if (state.page === "guide" && returned) await showGuide()
   if (state.page === "album" && received) await showLetters()
-  if (state.page === "log" && received && !returned) await showLog()
 }
 function navigate(target) {
   if (target === "home") {
@@ -65,15 +60,10 @@ function navigate(target) {
     return
   }
   if (target !== "album") state.albumHunt = undefined
-  if (target !== "camp") {
-    satchel.stopPreview()
-  }
   state.page = target
   for (const p of document.querySelectorAll(".page")) p.hidden = p.id !== target
   byId("panel-title").textContent = word(
-    { notebook: "notebook", camp: "home", workshop: "worktable", album: "album", log: "log", guide: "guide" }[
-      state.page
-    ],
+    { notebook: "notebook", workshop: "worktable", album: "album", log: "log", guide: "guide" }[state.page],
   )
   if (!byId("field-panel").open) byId("field-panel").showModal()
   byId("close-panel").focus({ preventScroll: true })
@@ -93,7 +83,6 @@ byId("close-panel").onclick = () => navigate("home")
 byId("field-panel").onclose = () => {
   if (!byId("field-panel").open) {
     state.page = "home"
-    satchel.stopPreview()
   }
 }
 byId("field-panel").onclick = (event) => {
@@ -108,24 +97,12 @@ byId("field-panel").onclick = (event) => {
     navigate("home")
 }
 function render() {
-  byId("companion-level").textContent =
-    tr("随行猎手", "Hunter") +
-    " Lv." +
-    (1 + Math.floor(state.camp.xp / 120)) +
-    " · " +
-    (state.camp.xp % 120) +
-    "/120 EXP"
-  document.querySelector(".heading-pet").dataset.outfit = state.camp.outfit
   renderCottage()
-  status()
   if (state.page === "workshop") {
     const focus = document.activeElement?.id
     renderBench()
     if (focus) byId(focus)?.focus({ preventScroll: true })
-    return
   }
-  if (state.page !== "camp") return
-  satchel.showRoute()
 }
 // Reopening the cottage refreshes the trip without opening the album over the room.
 async function openJournal() {
@@ -135,8 +112,6 @@ async function openJournal() {
 task(async () => {
   state.ledger = await openHuntLedger()
   await update(state.ledger.tick())
-  if (!state.camp.latest) state.latest = (await state.ledger.hunts())[0]
-  render()
   if (state.page === "album") await showLetters()
   if (state.page === "log") await showLog()
   if (state.page === "guide") await showGuide()

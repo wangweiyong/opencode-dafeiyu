@@ -3,7 +3,7 @@ import { collectibleScenes } from "../game/memory/experience.js"
 import { byId, element, button, task } from "./dom.js"
 import { tr, language, word, photoTitles } from "./words.js"
 
-export function createGuide(state, update, navigate, openReplay) {
+export function createGuide(state, navigate, openReplay) {
   const scenes = huntSpecies.map(collectibleScenes)
   const collectionKeys = scenes.flatMap((list, i) => list.map((scene) => huntSpecies[i].id + "/" + scene))
   async function showGuide() {
@@ -65,14 +65,6 @@ export function createGuide(state, update, navigate, openReplay) {
         card.append(collection)
         if (hunts.length)
           card.append(button(word("replay"), () => task(() => openReplay(hunts[0].id, 0)), "text-button"))
-        card.append(
-          button(tr("设为目标", "Set target"), () =>
-            task(async () => {
-              await update(state.ledger.target(i))
-              navigate("camp")
-            }),
-          ),
-        )
         return card
       }),
     )

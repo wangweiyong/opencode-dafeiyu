@@ -3,18 +3,24 @@ import { huntField, huntView, huntLimit, huntFishRadius, huntDepth } from "../ga
 import { huntPose, huntTravelClips } from "./motion.js"
 import { HuntBeast } from "./rig.js"
 import { drawBackdrop } from "./scenery.js"
+import { lighting } from "./lighting.js"
 
 export class HuntArt {
-  constructor(target, modern, beast) {
+  constructor(target, modern, beast, sprites) {
     const image = (path) => {
       const resource = new Image()
-      resource.src = "./pet-sprites/" + path + ".webp"
+      resource.src = sprites?.[path] ?? "./pet-sprites/" + path + ".webp"
       return resource
     }
-    this.swords = Object.fromEntries(Object.keys(huntSwordForms).map((name) => [name, image("sword-" + name)]))
-    this.motion = image("battle-motion")
+    this.swords = sprites?.hunter
+      ? {}
+      : Object.fromEntries(Object.keys(huntSwordForms).map((name) => [name, image("sword-" + name)]))
+    this.motion = image(sprites?.hunter ? "hunter" : "battle-motion")
     const species = huntSpecies[target]
-    this.field = image("field-" + (species.field ?? species.id))
+    this.location = species.field ?? species.id
+    this.field = image("field-" + this.location)
+    // Browsers restrict WebGL texture uploads from external file:// images.
+    this.lit = (!!sprites || !beast) && !this.field.src.startsWith("file:")
     const loads = [this.field, this.motion, ...Object.values(this.swords)].map((i) => i.decode())
     if (modern) {
       this.beast = beast ?? new HuntBeast(species.id)
@@ -108,22 +114,27 @@ export class HuntArt {
     c.save()
     c.translate(fish.x, fish.y)
     if (flip) c.scale(-1, 1)
-    if (fish.flash > 0) c.globalAlpha = 0.83
+    if (fish.flash > 0 && !this.lit) c.globalAlpha = 0.83
     c.drawImage(texture, (frame % columns) * 192, row * 192, 192, 192, -size * 0.45, -size * 0.88, size, size)
     c.restore()
   }
   draw(canvas, state) {
-    const c = canvas.getContext("2d")
+    const light = this.lit && lighting(canvas)
+    if (light) light.begin(this.field)
+    const ground = light ? light.ground : canvas.getContext("2d")
+    const c = light ? light.actors : ground
     const w = canvas.width,
       h = canvas.height,
       f = state.fish
-    c.setTransform(1, 0, 0, 1, 0, 0)
+    ground.resetTransform()
+    ground.imageSmoothingQuality = "high"
     c.imageSmoothingQuality = "high"
     const modern = state.version >= 4
     const view = state.view ?? huntView
     const z = Math.min(w / view.width, h / view.height)
     const midX = (f.x + state.boss.x) / 2
-    drawBackdrop(c, this.field, huntLimit(midX / huntField.width, 0, 1))
+    const focus = huntLimit(midX / huntField.width, 0, 1)
+    if (!light) drawBackdrop(ground, this.field, focus)
 
     // Both paintings have a narrow stone floor. Project depth onto that strip,
     // leaving the actors upright and the simulation and recorded positions intact.
@@ -132,29 +143,36 @@ export class HuntArt {
     const groundY = (y) => f.y + (y - f.y) * depth
     const b = { ...state.boss, y: groundY(state.boss.y) }
     const midY = (f.y + b.y) / 2
-    c.setTransform(z, 0, 0, z, w / 2 - midX * z, h * 0.815 - midY * z)
-    c.save()
-    c.translate(0, f.y)
-    c.scale(1, depth)
-    c.translate(0, -f.y)
-    this.footprint(c, state.boss)
-    c.restore()
+    ground.setTransform(z, 0, 0, z, w / 2 - midX * z, h * 0.815 - midY * z)
+    ground.save()
+    ground.translate(0, f.y)
+    ground.scale(1, depth)
+    ground.translate(0, -f.y)
+    this.footprint(ground, state.boss)
+    ground.restore()
     const radius = (modern ? huntSpecies : legacySpecies)[state.species].radius
-    c.fillStyle = "#130d23a1"
     for (const [actor, r] of [
       [b, radius],
       [f, huntFishRadius],
     ]) {
-      c.beginPath()
-      c.ellipse(actor.x, actor.y, r, r * huntDepth * (modern ? 0.32 : 0.72), 0, 0, Math.PI * 2)
-      c.fill()
+      ground.save()
+      ground.translate(actor.x, actor.y)
+      ground.scale(r * 1.55, r * 0.26 + 2)
+      const shade = ground.createRadialGradient(0, 0, 0, 0, 0, 1)
+      shade.addColorStop(0, "#0a0b19c8")
+      shade.addColorStop(0.54, "#090c1a98")
+      shade.addColorStop(1, "#08091800")
+      ground.fillStyle = shade
+      ground.fillRect(-1, -1, 2, 2)
+      ground.restore()
     }
+    c.setTransform(ground.getTransform())
     const bossInFront = (!modern || b.hp > 0) && state.boss.y + (radius - huntFishRadius) * huntDepth * 0.5 >= f.y
     const drawBoss = () => {
       if (modern) {
         c.save()
         c.translate(b.x, b.y)
-        if (bossInFront && Math.abs(f.x - b.x) < 66 && Math.abs(f.y - b.y) < 55) c.globalAlpha = 0.72
+        if (bossInFront) c.globalAlpha = 0.7 + 0.3 * huntLimit((Math.hypot(f.x - b.x, f.y - b.y) - 40) / 45, 0, 1)
         this.beast.draw(c, b, state.species, state.time)
         c.restore()
         return
@@ -238,7 +256,6 @@ export class HuntArt {
       }
       c.restore()
     }
+    if (light) light.render(this.location, f, b, focus)
   }
 }
-
-// Use the original date as the star seed so each print keeps its composition at both sizes.

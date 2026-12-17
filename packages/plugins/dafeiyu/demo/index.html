@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>大肥鱼 · 雨夜鸣雷</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      height: 100dvh;
+      background: #050b15;
+      color: #efdcbb;
+      font: 14px system-ui;
+    }
+    main {
+      width: min(100vw, calc((100dvh - 64px) * 16 / 9));
+      background: #091627;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      cursor: pointer;
+    }
+    nav {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      height: 60px;
+      padding: 0 15px;
+      border-top: 1px solid #a6bdcd33;
+    }
+    button {
+      color: inherit;
+      border: 0;
+      background: none;
+      font: inherit;
+      cursor: pointer;
+      padding: 8px;
+    }
+    button:hover {
+      color: white;
+    }
+    input {
+      flex: 1;
+      min-width: 20px;
+      accent-color: #edc385;
+    }
+    time {
+      color: #abc3d5;
+      font: 13px monospace;
+    }
+    @media (max-width: 650px) {
+      nav {
+        gap: 2px;
+        padding: 0 5px;
+        font-size: 12px;
+      }
+      time {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <canvas width="1280" height="720" aria-label="雨夜鸣雷，自动狩猎演示"></canvas>
+    <nav>
+      <button id="play" disabled>载入中</button>
+      <button id="restart">重播</button>
+      <input type="range" aria-label="播放进度" min="0" step=".001" value="0" />
+      <time></time>
+      <button id="sound">声音开</button>
+      <button id="full">全屏</button>
+    </nav>
+  </main>
+  <script>
+    /* bundle */
+  </script>
+</html>

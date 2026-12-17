@@ -10,9 +10,6 @@ const words = {
   guide: ["魔物图鉴", "Field guide"],
   presets: ["配装预设", "Saved kits"],
   relics: ["潮印工坊 · 佩戴一枚", "Sigils · equip one"],
-  plan: ["远征计划", "Itinerary"],
-  schedule: ["加入计划", "Queue trip"],
-  depart: ["立即出发", "Leave now"],
   thunderhorn: ["鸣雷印", "Thunder sigil"],
   mossshell: ["苔甲印", "Moss sigil"],
   cloudwing: ["风翎印", "Plume sigil"],
@@ -39,7 +36,7 @@ const words = {
   chase: ["贪吃惹来一群小兽，一路跑回了营地。", "A stolen snack led to a chase all the way home."],
   fishing: ["在河边摸了半小时鱼。", "Spent half an hour fishing by the river."],
   rescue: ["把迷路的小兽送回了巢里。", "Led a lost cub back to its nest."],
-  nap: ["靠着行囊打了个盹。", "Napped against the satchel."],
+  nap: ["靠着树桩打了个盹。", "Napped against a stump."],
   support: ["核心动作 II", "Core II"],
   reserve: ["生存动作 II", "Defense II"],
   link: ["被动 II", "Passive II"],
@@ -71,20 +68,12 @@ const words = {
   roomBond: ["相伴", "Bond"],
   roomEnergy: ["体力", "Stamina"],
   roomTrip: ["远征中", "On expedition"],
-  satchel: ["远征行囊", "Satchel"],
   worktable: ["整备台", "Workbench"],
   backToRoom: ["回到小屋", "Back to cottage"],
-  tripProgress: ["远征进度", "Expedition progress"],
-  home: ["大肥鱼的行囊", "Dafeiyu’s satchel"],
   coins: ["金币", "Coins"],
   style: ["战斗风格", "Temperament"],
   bold: ["果敢", "Bold"],
   careful: ["谨慎", "Cautious"],
-  itinerary: ["行程", "Travel time"],
-  walk: ["附近探路 · 约 1 分钟", "Local trail · about 1 min"],
-  short: ["短程 · 30 分钟", "Short trip · 30 min"],
-  long: ["远足 · 1 小时 / 2 场", "1 hr / 2 hunts"],
-  roam: ["漫游 · 2 小时 / 3 场", "2 hrs / 3 hunts"],
   wardrobe: ["更衣箱", "Wardrobe"],
   maid: ["旅行裙", "Travel dress"],
   horn: ["金角披肩", "Thunderhorn mantle"],
@@ -103,19 +92,11 @@ const words = {
   vault: ["跃潮下劈", "Leaping cleave"],
   quick: ["反手快斩", "Backhand cut"],
   journal: ["远征手记", "Field journal"],
-  camp: ["小屋", "Cottage"],
   workshop: ["整备", "Prepare"],
   album: ["旅途来信", "Postcards"],
   log: ["狩猎日志", "Hunt log"],
-  hunter: ["随行猎手", "HUNTER"],
   dafeiyu: ["大肥鱼", "Dafeiyu"],
   loadout: ["出猎模组", "Hunting kit"],
-  modify: ["调整配装", "Change kit"],
-  packed: [
-    "行囊会自动收好。她下次出门时，会带上这里选好的装备和地图。",
-    "Her satchel saves itself. She’ll take this kit and map when she next heads out.",
-  ],
-  route: ["主线航路", "Expedition route"],
   training: ["数值训练", "Training"],
   forge: ["素材制作", "Crafting"],
   replay: ["战斗回放", "Recorded hunt"],
@@ -261,7 +242,7 @@ export const notes = [
   ],
   [
     ["鱼没咬钩，浮岛倒是眨眼了。", "No bites. The floating island blinked."],
-    ["这片尾甲正好装进行囊。", "This tail plate just fits my bag."],
+    ["这片尾甲正好带回家。", "This tail plate just fits my bag."],
     ["披上苔花，我也能混进湿地了。", "In my moss cape I blend right in."],
   ],
   [
@@ -270,44 +251,6 @@ export const notes = [
     ["山脊的风把我们俩都梳得很漂亮。", "The ridge wind styled both our feathers."],
   ],
 ]
-export const postcards = {
-  ash: [
-    {
-      file: "ash-embers",
-      note: [
-        "我剥好了这块，另一块留给生火的家伙。",
-        "I peeled this one. The other is for the fellow who lit the fire.",
-      ],
-    },
-    {
-      file: "ash-shelter",
-      note: ["它的翅膀底下，刚好有一个干位置。", "There was one dry spot under that wing. Just my size."],
-    },
-  ],
-  reef: [
-    {
-      file: "reef-boat",
-      note: ["小船搁浅了，幸好船尾有条尾巴帮忙。", "Our leaf boat ran aground. A tail gave it a little push."],
-    },
-    {
-      file: "reef-tracks",
-      note: ["我试了试，一只脚刚好踩进它的爪印。", "I tried it. My whole shoe fits in one of its tracks."],
-    },
-  ],
-  storm: [
-    {
-      file: "storm-kite",
-      note: [
-        "我拿线轴，它扶风筝。等风的事归我们俩。",
-        "I held the spool and it held the kite. We both waited for the wind.",
-      ],
-    },
-    {
-      file: "storm-letter",
-      note: ["山顶风大，写信得借一只爪子压纸。", "Letters on this windy ridge need a claw to hold the page."],
-    },
-  ],
-}
 export const word = (id) => words[id]?.[language] ?? id
 export const secs = (t) =>
   Math.floor(Math.max(0, t) / 60) + ":" + String(Math.max(0, Math.floor(t)) % 60).padStart(2, "0")

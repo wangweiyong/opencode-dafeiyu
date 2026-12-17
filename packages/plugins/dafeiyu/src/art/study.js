@@ -1,5 +1,6 @@
 import { huntMoves } from "../game/battle/catalog.js"
 import { drawBackdrop } from "./scenery.js"
+import { lighting } from "./lighting.js"
 
 export function beastSequence(index, move, broken = false) {
   if (move === "idle") return [["idle", 1.7]]
@@ -35,10 +36,12 @@ export function beastSequence(index, move, broken = false) {
 export const beastSignatures = ["ram", "sweep", "dive", "breath", "dive"]
 
 export function drawBeastStudy(canvas, beast, field, index, sequence, seconds, broken = false) {
-  const c = canvas.getContext("2d")
+  const light = index === 0 && !field.src.startsWith("file:") && lighting(canvas)
+  const c = light ? light.actors : canvas.getContext("2d")
   const w = canvas.width,
     h = canvas.height
-  drawBackdrop(c, field)
+  if (light) light.begin(field)
+  else drawBackdrop(c, field)
   let age = seconds
   let [stage, duration] = sequence[0]
   for (const part of sequence) {
@@ -69,5 +72,9 @@ export function drawBeastStudy(canvas, beast, field, index, sequence, seconds, b
   }
   beast.draw(c, boss, index, seconds)
   c.restore()
+  if (light) {
+    light.ground.setTransform(zoom, 0, 0, zoom, w * 0.47, h * 0.89)
+    light.render("thunderhorn", { x: -1000, y: 0 }, { ...boss, x: 0, y: 0 }, 0.5)
+  }
   return stage
 }
