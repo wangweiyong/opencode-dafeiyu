@@ -116,322 +116,6 @@ select:disabled {
   white-space: nowrap;
 }
 
-/* The bed and desk share the painting's 3:2 coordinates, even when its edges are cropped. */
-#cottage {
-  --scene: min(max(100vw, 150dvh), 129vw, 202dvh);
-  --gutter: clamp(14px, 3vw, 38px);
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: end center;
-  height: 100dvh;
-  overflow: hidden;
-  background: #08132b;
-  color: #f4f8ff;
-}
-#cottage::before,
-.room-world {
-  position: absolute;
-  background: center / cover url("./pet-sprites/rainy-bedroom.webp");
-}
-#cottage::before {
-  content: "";
-  inset: -24px;
-  filter: blur(16px) brightness(0.56);
-}
-.room-world {
-  width: var(--scene);
-  aspect-ratio: 3/2;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  container-type: inline-size;
-  box-shadow: 0 0 32px #020817a6;
-}
-.rain {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(11% 0, 46% 0, 46% 19%, 17% 33%);
-}
-.rain::before,
-.rain::after {
-  content: "";
-  position: absolute;
-  left: 19%;
-  top: -5%;
-  width: 1px;
-  height: 1.2cqw;
-  border-radius: 100%;
-  color: #c3ecff80;
-  background: currentColor;
-  box-shadow:
-    3cqw 4cqw,
-    8cqw -6cqw,
-    10cqw 13cqw,
-    16cqw 2cqw,
-    18cqw 10cqw,
-    23cqw -5cqw;
-  animation: rain-trails 4.5s linear infinite;
-}
-.rain::after {
-  left: 21%;
-  animation-duration: 3.2s;
-  animation-delay: -2s;
-}
-@keyframes rain-trails {
-  from {
-    translate: -2cqw -12cqw;
-  }
-  to {
-    translate: 2cqw 29cqw;
-  }
-}
-#room-pet {
-  position: absolute;
-  left: 36%;
-  top: 55%;
-  translate: -50% -50%;
-  width: 23%;
-  aspect-ratio: 651 / 604;
-  background: url("./pet-sprites/bedtime.webp") 0 0 / 200% 200% no-repeat;
-  filter: brightness(0.9) drop-shadow(0.3cqw 0.8cqw 0.6cqw #0b173796);
-  transform-origin: 60% 75%;
-  animation: resting 3.8s ease-in-out infinite alternate;
-}
-#room-pet[data-outfit="horn"] {
-  background-position: 100% 0;
-}
-#room-pet[data-outfit="moss"] {
-  background-position: 0 100%;
-}
-#room-pet[data-outfit="plume"] {
-  background-position: 100% 100%;
-}
-@keyframes resting {
-  to {
-    scale: 1.003 1.012;
-  }
-}
-.room-header {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: var(--gutter) var(--gutter) 48px;
-  background: linear-gradient(#04112bad, transparent);
-  pointer-events: none;
-}
-.room-title {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 4px;
-  text-shadow: 0 2px 8px #001132;
-}
-.room-title svg {
-  grid-row: 1 / 3;
-  width: clamp(30px, 4vw, 46px);
-  filter: drop-shadow(0 0 8px #ffedb658);
-}
-.room-title h1 {
-  font-size: clamp(18px, 2.4vw, 30px);
-  letter-spacing: 0.08em;
-}
-#today {
-  color: #cee6ff;
-  font-size: clamp(11px, 1.2vw, 14px);
-  letter-spacing: 0.09em;
-}
-.purse,
-.room-nav,
-#trail-status {
-  border: 1px solid #aed8ff45;
-  box-shadow:
-    inset 0 1px #fff1,
-    0 6px 22px #020a203d;
-  background: linear-gradient(115deg, #192f51e6, #0b1a33ed);
-  border-radius: 18px;
-}
-.purse {
-  display: flex;
-  gap: clamp(12px, 2vw, 24px);
-  align-items: center;
-  padding: 8px 16px;
-  border-radius: 30px;
-  font-size: clamp(13px, 1.5vw, 18px);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  pointer-events: auto;
-}
-.purse > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.purse i {
-  width: 0.95em;
-  height: 0.95em;
-  border: 1px solid #ffffff80;
-}
-.dew-icon {
-  background: radial-gradient(circle at 32% 50%, white 8%, transparent 18%), linear-gradient(135deg, #b7f8ff, #398ee9);
-  border-radius: 65% 5% 60% 50%;
-  rotate: -45deg;
-}
-.coin-icon {
-  border-radius: 50%;
-  background: #ffcf70;
-  box-shadow:
-    inset 0 0 0 2px #ffebae,
-    inset 0 0 0 3px #c68b44;
-}
-.scale-icon {
-  rotate: -35deg;
-  border-radius: 60% 65% 75% 20%;
-  background: repeating-linear-gradient(35deg, transparent 0 3px, #fff6 4px 5px), #ada9ff;
-}
-.room-nav {
-  z-index: 1;
-  display: flex;
-  gap: 2px;
-  padding: 6px;
-  margin-bottom: clamp(12px, 4dvh, 36px);
-  background: linear-gradient(to bottom, #192e4aeb, #0b172bf5);
-}
-/* Keep the painted objects clickable via the same keyboard-accessible controls. */
-.room-nav .prop {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 11px clamp(14px, 2.2vw, 36px);
-  border: 0;
-  border-radius: 12px;
-  font-size: clamp(14px, 1.52vw, 19px);
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  background: transparent;
-  white-space: nowrap;
-  transition: background-color 0.18s;
-}
-.prop svg {
-  width: 1.45em;
-  height: 1.45em;
-  fill: none;
-  stroke: #addbff;
-  stroke-width: 1.55;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.prop.pack svg {
-  stroke: #ffd797;
-}
-.prop.letters svg {
-  stroke: #efccf6;
-}
-.pack {
-  --x: 0.29;
-  --y: 0.167;
-  --size: 0.106;
-}
-.tools {
-  --x: 0.299;
-  --y: -0.13;
-  --size: 0.111;
-}
-.book {
-  --x: 0.18;
-  --y: -0.136;
-  --size: 0.097;
-}
-.letters {
-  --x: 0.32;
-  --y: -0.04;
-  --size: 0.076;
-}
-.prop::before {
-  content: "";
-  position: absolute;
-  left: calc(50% + var(--x) * var(--scene));
-  top: calc(50% + var(--y) * var(--scene));
-  translate: -50% -50%;
-  width: calc(var(--size) * var(--scene));
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-.room-nav .prop:is(:hover, :focus-visible),
-#trail-status:hover {
-  color: white;
-  background: #304f76;
-}
-.prop:is(:hover, :focus-visible)::before {
-  background: radial-gradient(#aadfff45, #60caff16 60%, transparent 72%);
-  box-shadow: 0 0 24px #82caff38;
-}
-.room-nav .prop:focus-visible,
-#trail-status:focus-visible {
-  outline: 2px solid #bdedff;
-  outline-offset: -1px;
-}
-#mail-dot {
-  padding: 0 6px;
-  min-width: 20px;
-  border-radius: 20px;
-  background: #ffc69f;
-  color: #241932;
-  font:
-    700 13px/20px "Segoe UI",
-    sans-serif;
-}
-#trail-status {
-  position: absolute;
-  top: 55%;
-  left: 36%;
-  translate: -50% -50%;
-  width: max-content;
-  max-width: 45%;
-  padding: 10px 17px;
-  font-size: clamp(13px, 1.5vw, 17px);
-  font-variant-numeric: tabular-nums;
-  text-wrap: balance;
-}
-@media (max-width: 740px) {
-  .room-nav .prop {
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px 0;
-    width: 21vw;
-    font-size: clamp(11px, 2.5vw, 14px);
-    letter-spacing: 0;
-  }
-  .room-nav {
-    padding: 4px;
-    border-radius: 14px;
-  }
-  #mail-dot {
-    position: absolute;
-    translate: 22px -14px;
-  }
-  .purse {
-    padding: 5px 10px;
-    gap: 10px;
-  }
-  .room-title {
-    column-gap: 6px;
-  }
-}
-@media (max-width: 470px) {
-  .room-header {
-    flex-direction: column;
-  }
-  .purse {
-    font-size: 12px;
-  }
-}
-
 .text-button {
   background: transparent;
   border-color: transparent;
@@ -918,16 +602,31 @@ dialog::backdrop {
 .replay-heading {
   margin-bottom: 9px;
 }
+#replay {
+  /* Leave room for the controls while keeping the full 16:9 scenery visible. */
+  width: min(920px, 94vw, calc(60dvh * 16 / 9 + 36px));
+}
+@media (max-height: 520px) {
+  #replay {
+    max-height: 96dvh;
+    padding: 8px;
+    width: min(94vw, calc(60dvh * 16 / 9 + 22px));
+  }
+  .replay-heading {
+    margin-bottom: 5px;
+  }
+  .replay-heading h2 {
+    font-size: 18px;
+  }
+}
 .screen {
   position: relative;
-  background: #989e83;
+  background: #121628;
 }
 .screen canvas {
   width: 100%;
   height: auto;
-  max-height: 55vh;
   display: block;
-  object-fit: contain;
 }
 .meters {
   position: absolute;
@@ -1028,14 +727,8 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #room-pet,
-  .rain::before,
-  .rain::after,
   #field-panel[open] {
     animation: none;
-  }
-  .room-nav .prop {
-    transition: none;
   }
 }
 
@@ -1103,12 +796,6 @@ dialog::backdrop {
   object-fit: cover;
   display: block;
   margin-bottom: 8px;
-}
-.guide-field.lantern {
-  filter: hue-rotate(78deg);
-}
-.guide-field.aurora {
-  filter: hue-rotate(44deg);
 }
 .badges {
   display: flex;

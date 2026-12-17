@@ -1,26 +1,9 @@
 import { drawNightCard } from "../art/night.js"
 import { recordedSpecies } from "../game/battle/catalog.js"
-import { recordedFrame } from "../game/replay/frames.js"
-import { notify, byId, button, task, element } from "./dom.js"
-import { artFor } from "./images.js"
+import { byId, button, task, element } from "./dom.js"
 import { tr, word, postcards, language, roadsideNotes, notes, relicName, secs } from "./words.js"
 
-export function createMail(state, update, navigate, openReplay) {
-  const previews = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      previews.unobserve(entry.target)
-      entry.target.drawPrint().catch(() => notify(tr("照片暂时无法显影", "Could not develop this print")))
-    }
-  })
-  async function battlePrint(letter, canvas) {
-    if (letter.scene === "whale" || letter.scene === "stars") return drawNightCard(canvas, letter.scene, letter.date)
-    const hunt = await state.ledger.read("replays", letter.hunt)
-    const painter = artFor(letter.target, letter.version)
-    await painter.ready
-    const frame = hunt.frames.find((f) => f.time >= letter.at)
-    painter.draw(canvas, recordedFrame(hunt, frame?.time ?? letter.at))
-  }
+export function createMail(state, update, openReplay) {
   function canReadMail() {
     return (
       state.page === "album" &&
@@ -53,7 +36,6 @@ export function createMail(state, update, navigate, openReplay) {
           "text-button",
         ),
       )
-    previews.disconnect()
     byId("letters").replaceChildren(
       ...letters.map((letter) => {
         const species = recordedSpecies(letter)
@@ -76,8 +58,7 @@ export function createMail(state, update, navigate, openReplay) {
           picture.width = 450
           picture.height = 230
           picture.setAttribute("aria-label", note)
-          picture.drawPrint = () => battlePrint(letter, picture)
-          previews.observe(picture)
+          drawNightCard(picture, scene, letter.date)
         }
         const rank = letter.rank ? word(letter.rank) + " · " : ""
         const print = button(
@@ -88,7 +69,7 @@ export function createMail(state, update, navigate, openReplay) {
             if (file) {
               byId("print-image").src = picture.src
               byId("print-image").alt = note
-            } else task(() => battlePrint(letter, byId("print-frame")))
+            } else drawNightCard(byId("print-frame"), scene, letter.date)
             byId("print-place").textContent = rank + species.place[language]
             byId("print-note").textContent = note
             byId("print-date").textContent =
@@ -139,16 +120,11 @@ export function createMail(state, update, navigate, openReplay) {
       )
   }
   byId("close-print").onclick = () => byId("print").close()
-  function showNewMail() {
-    if (!state.camp.unreadMail || byId("print").open || byId("replay").open) return
-    state.albumHunt = undefined
-    navigate("album")
-  }
   function readVisibleMail() {
     if (state.camp?.unreadMail && canReadMail()) task(showLetters)
   }
   byId("print").onclose = readVisibleMail
   window.addEventListener("focus", readVisibleMail)
 
-  return { showLetters, showNewMail, readVisibleMail }
+  return { showLetters, readVisibleMail }
 }

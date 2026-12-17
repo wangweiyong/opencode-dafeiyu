@@ -9,11 +9,17 @@ const scripts = import.meta.glob<string>("../../assets/generated/{main,pet}.js",
   query: "?raw",
   import: "default",
 })
-const images = import.meta.glob<string>("../../assets/{pet-sprites,pet-postcards,monster-rig}/*.{png,webp}", {
-  eager: true,
-  query: "?inline",
-  import: "default",
-})
+const images = import.meta.glob<string>(
+  [
+    "../../assets/{pet-sprites,pet-postcards,monster-rig}/*.{png,webp}",
+    "!../../assets/pet-sprites/field-cloudwing.webp",
+  ],
+  {
+    eager: true,
+    query: "?inline",
+    import: "default",
+  },
+)
 const assets = new Map(
   Object.entries({ ...documents, ...scripts, ...images }).map(([name, body]) => [
     name.replace("../../assets/", "/dafeiyu/"),

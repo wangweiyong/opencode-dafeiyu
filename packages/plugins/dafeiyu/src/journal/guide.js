@@ -1,8 +1,11 @@
 import { huntSpecies } from "../game/battle/catalog.js"
+import { collectibleScenes } from "../game/memory/experience.js"
 import { byId, element, button, task } from "./dom.js"
 import { tr, language, word, photoTitles } from "./words.js"
 
 export function createGuide(state, update, navigate, openReplay) {
+  const scenes = huntSpecies.map(collectibleScenes)
+  const collectionKeys = scenes.flatMap((list, i) => list.map((scene) => huntSpecies[i].id + "/" + scene))
   async function showGuide() {
     const entries = await state.ledger.hunts()
     if (state.page !== "guide") return
@@ -13,9 +16,9 @@ export function createGuide(state, update, navigate, openReplay) {
       huntSpecies.length +
       " · " +
       tr("收藏 ", "Collected ") +
-      state.camp.collected.filter((key) => key.includes("/")).length +
+      collectionKeys.filter((key) => state.camp.collected.includes(key)).length +
       " / " +
-      huntSpecies.length * 9
+      collectionKeys.length
     byId("bestiary").replaceChildren(
       ...huntSpecies.map((s, i) => {
         const card = element("article", "entry")
@@ -30,7 +33,7 @@ export function createGuide(state, update, navigate, openReplay) {
         const photo = element("img")
         photo.alt = s.place[language]
         photo.src = "./pet-sprites/field-" + (s.field ?? s.id) + ".webp"
-        photo.className = "guide-field " + s.id
+        photo.className = "guide-field"
         card.append(
           photo,
           element("small", "", s.place[language]),
@@ -53,17 +56,7 @@ export function createGuide(state, update, navigate, openReplay) {
           ),
         )
         const collection = element("div", "badges")
-        for (const key of [
-          "part",
-          "summit",
-          "airborne",
-          "defeat",
-          "perfect",
-          "weave",
-          "close",
-          "missed",
-          i % 2 ? "stars" : "whale",
-        ]) {
+        for (const key of scenes[i]) {
           const found = state.camp.collected.includes(s.id + "/" + key)
           const label = photoTitles[key][language]
           const badge = element("span", found ? "found" : "", (found ? "✓ " : "○ ") + label)

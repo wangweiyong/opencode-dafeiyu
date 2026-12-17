@@ -1,5 +1,6 @@
 import { openHuntLedger } from "../game/ledger.js"
 import { byId, task } from "./dom.js"
+import { createCottage } from "./cottage.js"
 import { watchExpedition } from "./expedition.js"
 import { createGuide } from "./guide.js"
 import { createLab } from "./lab.js"
@@ -8,21 +9,20 @@ import { createMail } from "./mail.js"
 import { createNotebookPage } from "./notebook.js"
 import { createPlayer } from "./replay.js"
 import { createSatchel } from "./satchel.js"
-import { word, language, tr, params } from "./words.js"
+import { word, language, tr } from "./words.js"
 import { createWorkshop } from "./workshop.js"
 
 for (const el of document.querySelectorAll("[data-i]")) el.textContent = word(el.dataset.i)
 for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", word(el.dataset.label))
-for (const currency of ["dew", "coins", "shards"]) byId(currency).parentElement.title = word(currency)
 document.documentElement.lang = language ? "en" : "zh-Hans"
 document.title = word("dafeiyu") + " · " + word("journal")
 byId("scrub").setAttribute("aria-label", tr("回放进度", "Replay position"))
 
 const state = { page: "home", diaryDay: "today" }
+const renderCottage = createCottage(state)
 const player = createPlayer(state, () => mail.readVisibleMail())
-const mail = createMail(state, update, navigate, player.openReplay)
+const mail = createMail(state, update, player.openReplay)
 const showLetters = mail.showLetters
-const showNewMail = mail.showNewMail
 const satchel = createSatchel(state, update, navigate, player.playTape)
 const status = satchel.status
 const expedition = watchExpedition(state, update, status)
@@ -108,8 +108,6 @@ byId("field-panel").onclick = (event) => {
     navigate("home")
 }
 function render() {
-  byId("dew").textContent = state.camp.dew
-  byId("coins").textContent = state.camp.coins
   byId("companion-level").textContent =
     tr("随行猎手", "Hunter") +
     " Lv." +
@@ -117,20 +115,8 @@ function render() {
     " · " +
     (state.camp.xp % 120) +
     "/120 EXP"
-  byId("shards").textContent = state.camp.shards
   document.querySelector(".heading-pet").dataset.outfit = state.camp.outfit
-  byId("room-pet").dataset.outfit = state.camp.outfit
-  byId("room-pet").hidden = !!state.active
-  byId("mail-dot").hidden = !state.camp.unreadMail
-  byId("mail-dot").textContent = state.camp.unreadMail || ""
-  document
-    .querySelector(".prop.letters")
-    .setAttribute("aria-label", state.camp.unreadMail ? tr("旅途来信，有新照片", "Postcards, new mail") : word("album"))
-  byId("today").textContent = new Date().toLocaleDateString(language ? "en" : "zh-CN", {
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-  })
+  renderCottage()
   status()
   if (state.page === "workshop") {
     const focus = document.activeElement?.id
@@ -141,12 +127,10 @@ function render() {
   if (state.page !== "camp") return
   satchel.showRoute()
 }
-// The desktop window stays loaded while hidden. Only an explicit open should bring up the album.
+// Reopening the cottage refreshes the trip without opening the album over the room.
 async function openJournal() {
   await update(state.ledger.tick())
   await pulse()
-  // pulse queues the return of any overdue expedition, including its photos.
-  task(showNewMail)
 }
 task(async () => {
   state.ledger = await openHuntLedger()
@@ -157,6 +141,5 @@ task(async () => {
   if (state.page === "log") await showLog()
   if (state.page === "guide") await showGuide()
   await pulse()
-  if (!params.has("desktop")) task(showNewMail)
   setInterval(() => task(() => update(state.ledger.tick())), 15000)
 })

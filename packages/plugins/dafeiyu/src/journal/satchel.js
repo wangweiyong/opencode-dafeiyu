@@ -133,7 +133,7 @@ export function createSatchel(state, update, navigate, playTape) {
   function status() {
     if (!state.camp) return
     const now = Date.now()
-    byId("trail-status").hidden = !state.active
+    byId("room-trip").hidden = !state.active
     byId("travel").hidden = !state.active
     byId("watch").hidden =
       !state.active || now < state.active.battleAt || battleTime(state.active, now) >= state.active.duration

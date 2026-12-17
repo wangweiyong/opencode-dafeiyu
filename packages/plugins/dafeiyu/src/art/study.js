@@ -1,4 +1,5 @@
 import { huntMoves } from "../game/battle/catalog.js"
+import { drawBackdrop } from "./scenery.js"
 
 export function beastSequence(index, move, broken = false) {
   if (move === "idle") return [["idle", 1.7]]
@@ -37,24 +38,7 @@ export function drawBeastStudy(canvas, beast, field, index, sequence, seconds, b
   const c = canvas.getContext("2d")
   const w = canvas.width,
     h = canvas.height
-  const horizon = field.naturalHeight * 0.58
-  const crop = Math.min(field.naturalHeight, (field.naturalWidth * h) / w)
-  const width = (crop * w) / h
-  c.drawImage(
-    field,
-    (field.naturalWidth - width) / 2,
-    Math.min(field.naturalHeight - crop, Math.max(0, horizon - crop / 2)),
-    width,
-    crop,
-    0,
-    0,
-    w,
-    h,
-  )
-  if (index >= 3) {
-    c.fillStyle = index === 3 ? "#0b586080" : "#47417583"
-    c.fillRect(0, 0, w, h)
-  }
+  drawBackdrop(c, field)
   let age = seconds
   let [stage, duration] = sequence[0]
   for (const part of sequence) {

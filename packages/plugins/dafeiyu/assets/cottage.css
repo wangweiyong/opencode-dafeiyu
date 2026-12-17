@@ -1,0 +1,509 @@
+/* The scene keeps the painting's coordinates. The HUD stays pinned to the window. */
+#cottage {
+  --scene: min(max(100vw, 150dvh), 136vw);
+  --gutter: 2.35em;
+  --rim: #b8d9ffce;
+  --shadow: #081635;
+  isolation: isolate;
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  color: #f8fcff;
+  background: #08132b;
+  font-size: clamp(9px, 1vw, 21px);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #001333;
+  user-select: none;
+}
+#cottage button {
+  padding: 0;
+  text-shadow: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  border-radius: 0;
+}
+#cottage button:focus-visible {
+  outline: 2px solid #fff1af;
+  outline-offset: 4px;
+}
+.room-art {
+  position: absolute;
+}
+#cottage::before,
+.room-world {
+  position: absolute;
+  background: center / cover url("./pet-sprites/rainy-bedroom.webp");
+}
+#cottage::before {
+  content: "";
+  inset: -24px;
+  filter: blur(16px) brightness(0.56);
+}
+.room-world {
+  width: var(--scene);
+  aspect-ratio: 3/2;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  container-type: inline-size;
+  box-shadow: 0 0 32px #020817a6;
+}
+.room-world::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 38% 50%, transparent 28%, #020a1d30 73%, #0208154d);
+  pointer-events: none;
+}
+.rain {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(11% 0, 46% 0, 46% 19%, 17% 33%);
+}
+.rain::before,
+.rain::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  top: -5%;
+  width: 1px;
+  height: 1.2cqw;
+  border-radius: 100%;
+  color: #c3ecff80;
+  background: currentColor;
+  box-shadow:
+    3cqw 4cqw,
+    8cqw -6cqw,
+    10cqw 13cqw,
+    16cqw 2cqw,
+    18cqw 10cqw,
+    23cqw -5cqw,
+    25cqw 8cqw;
+  animation: rain-trails 4.5s linear infinite;
+}
+.rain::after {
+  left: 21%;
+  animation-duration: 3.2s;
+  animation-delay: -2s;
+}
+@keyframes rain-trails {
+  from {
+    translate: -2cqw -12cqw;
+  }
+  to {
+    translate: 2cqw 29cqw;
+  }
+}
+.phone-light {
+  position: absolute;
+  left: 25.95%;
+  top: 68%;
+  width: 2.02%;
+  aspect-ratio: 0.54;
+  translate: -50% -50%;
+  transform: rotate(43deg) skewY(-13deg) scaleY(0.94);
+  border-radius: 13%;
+  opacity: 0.86;
+  border: 0.12cqw solid #78cfff;
+  background: linear-gradient(#fff 16%, #a6f9ff 17% 24%, #fff 26% 46%, #dcffff 47% 78%, #fff 80%);
+  box-shadow:
+    0 0 0.4em 0.12em #79deff,
+    0 0 2em 0.6em #6dcfffad;
+}
+#cottage .room-object {
+  position: absolute;
+  translate: -50% -50%;
+  width: 11%;
+  height: 11%;
+  border-radius: 50%;
+}
+#cottage .room-object:hover {
+  background: radial-gradient(#99dcff42, transparent 70%);
+  box-shadow: 0 0 2cqw #7bbaff52;
+}
+.room-object[data-page="log"] {
+  left: 67.5%;
+  top: 29%;
+}
+#cottage .room-object[data-page="workshop"] {
+  left: 80%;
+  top: 30%;
+  height: 14%;
+}
+#cottage .room-object[data-page="album"] {
+  left: 82%;
+  top: 44%;
+  width: 8%;
+  height: 8%;
+}
+#cottage .room-object[data-page="camp"] {
+  left: 79%;
+  top: 75%;
+  height: 18%;
+}
+#cottage #room-pet {
+  position: absolute;
+  left: 36%;
+  top: 51.5%;
+  translate: -50% -50%;
+  width: 21%;
+  aspect-ratio: 651 / 604;
+  background: url("./pet-sprites/bedtime.webp") 0 0 / 200% 200% no-repeat;
+  border-radius: 45%;
+  filter: brightness(0.92) drop-shadow(0.28cqw 0.62cqw 0.46cqw #06173387);
+  transform-origin: 60% 75%;
+  animation: resting 3.8s ease-in-out infinite alternate;
+}
+#cottage #room-pet[data-outfit="horn"] {
+  background-position: 100% 0;
+}
+#cottage #room-pet[data-outfit="moss"] {
+  background-position: 0 100%;
+}
+#cottage #room-pet[data-outfit="plume"] {
+  background-position: 100% 100%;
+}
+@keyframes resting {
+  to {
+    scale: 1.003 1.012;
+  }
+}
+
+#cottage .glass {
+  border: max(1px, 0.11em) solid var(--rim);
+  background: linear-gradient(115deg, #233a5cd9, #112543bd 64%, #1b2b4bd4);
+  backdrop-filter: blur(6px);
+  border-radius: 1.25em;
+  box-shadow:
+    inset 0 0.17em 0.28em #ccf2ff56,
+    inset 0 0 0 0.23em #203659a6,
+    inset 0 0 0 0.31em #c1e5ff41,
+    inset 0 -0.25em 1em #89c2ff2e,
+    0 0.14em 0.24em #020b22a8,
+    0 0 0.56em #88caff47;
+}
+#cottage .spark {
+  display: block;
+  position: absolute;
+  width: 1.3em;
+  aspect-ratio: 1;
+  background: radial-gradient(#fffde9 10%, currentColor 54%, #ffeba0);
+  clip-path: polygon(50% 0, 63% 34%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 34%);
+  pointer-events: none;
+}
+.gold {
+  color: #ffdd84;
+}
+.room-header {
+  position: absolute;
+  top: 2.85em;
+  left: var(--gutter);
+}
+#cottage .vitals {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.12fr;
+  gap: 1.3em;
+  align-items: center;
+  height: 6.1em;
+  width: 45.8em;
+  padding: 0 1.9em 0 8.6em;
+  border-radius: 4em;
+}
+.vitals::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 93% 20%, #ecfeff 0 0.06em, transparent 0.11em),
+    radial-gradient(circle at 94.5% 25%, #cefaff 0 0.09em, transparent 0.14em),
+    radial-gradient(circle at 92% 16%, #cff1ff 0 0.04em, transparent 0.09em),
+    radial-gradient(ellipse at 97% 47%, #ffd56c3d, transparent 4%);
+  pointer-events: none;
+}
+.trim {
+  position: absolute;
+  left: 5em;
+  width: calc(100% - 7.8em);
+  height: 7px;
+  bottom: calc(100% + 0.02em);
+  opacity: 0.88;
+}
+.trim.lower {
+  top: calc(100% + 0.02em);
+  transform: scaleY(-1);
+}
+#cottage .portrait {
+  position: absolute;
+  top: 45%;
+  left: -0.5em;
+  translate: 0 -50%;
+  width: 8em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #6586bf, #223763 70%);
+  border: 0.23em solid #e0eeff;
+  box-shadow:
+    inset 0 0 0 0.19em #7396c5,
+    0 0 0.2em 0.16em #142342,
+    0 0.2em 1.3em #5daad683;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.face::before {
+  content: "";
+  position: absolute;
+  width: 168%;
+  aspect-ratio: 1;
+  left: -34%;
+  top: -10%;
+  background: url("./pet-sprites/dafeiyu.webp") 0 0 / 400% 800% no-repeat;
+}
+#cottage .portrait .spark {
+  top: 3%;
+  left: -7%;
+  width: 1.8em;
+}
+#room-level {
+  position: absolute;
+  left: 50%;
+  bottom: -12%;
+  translate: -50%;
+  width: max-content;
+  padding: 0.04em 0.8em 0.13em;
+  background: linear-gradient(#506b97, #213962);
+  font-weight: 700;
+  font-size: 1.16em;
+  border: 0.12em solid #c3dafe;
+  border-radius: 1em;
+  box-shadow: 0 0.16em 0.4em var(--shadow);
+}
+.gauge {
+  display: grid;
+  grid-template-rows: auto 1.77em;
+  align-items: center;
+  gap: 0.28em;
+  min-width: 0;
+}
+.gauge label {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  color: #d2edff;
+  margin-left: 0.12em;
+  font-size: 1.16em;
+  font-weight: 500;
+}
+.gauge svg {
+  width: 1.23em;
+  height: 1.23em;
+  filter: drop-shadow(0 0 0.26em #26c9fa9c);
+}
+.stamina svg {
+  filter: drop-shadow(0 0 0.24em #d5ff68b8);
+}
+.gauge progress,
+.gauge > span {
+  grid-area: 2/1;
+  width: 100%;
+  min-width: 0;
+}
+.gauge progress {
+  appearance: none;
+  font-size: inherit;
+  position: static;
+  height: 100%;
+  padding: 0.14em;
+  border-radius: 2em;
+  border: 0.12em solid #8cbadd;
+  background: #0a1e3b9c;
+  box-shadow:
+    inset 0 0.06em 0.45em #0e2449,
+    0 1px #cdecff40;
+  overflow: hidden;
+}
+.gauge progress::-webkit-progress-bar {
+  background: transparent;
+}
+.gauge progress::-webkit-progress-value {
+  border-radius: 1.5em;
+  background: linear-gradient(0deg, #ffffff5c, transparent 50%, #fff9), linear-gradient(90deg, #6d9cfb, #5deedc);
+  box-shadow:
+    inset 0 0 0.24em 0.06em #c3ffff,
+    0 0 0.65em #61e4ff;
+}
+.stamina progress::-webkit-progress-value {
+  background:
+    linear-gradient(0deg, #fff9, transparent 55%, #ffffff96), linear-gradient(90deg, #8cde9e, #fbf087, #ffca5b);
+  box-shadow:
+    inset 0 0 0.24em 0.06em #fffcd7,
+    0 0 0.65em #ffe577;
+}
+.gauge > span {
+  z-index: 1;
+  text-align: center;
+  font-size: 1.08em;
+  font-weight: 700;
+  text-shadow: 0 0.09em 0.2em #0a264f;
+  -webkit-text-stroke: 0.17em #153054;
+  paint-order: stroke fill;
+}
+.room-clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25em;
+  border-left: 1px solid #c2e7ff8c;
+  padding: 0.32em 0 0.32em 0.95em;
+  position: relative;
+  line-height: 1.1;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.room-clock svg {
+  width: 2.22em;
+  align-self: center;
+  filter: drop-shadow(0 0 0.42em #a8ccff9c);
+}
+.room-clock time {
+  font-size: 1.95em;
+}
+#period {
+  font-size: 1.17em;
+}
+#cottage .room-clock .spark {
+  width: 0.84em;
+  right: -1.12em;
+  top: 35%;
+}
+#cottage #room-trip {
+  position: absolute;
+  top: 11.6em;
+  left: 0;
+  text-align: left;
+  display: grid;
+  row-gap: 0.18em;
+  padding: 0.73em 4.4em 0.75em 4.85em;
+  background: linear-gradient(90deg, #10203de3 0%, #1a355cd6 56%, transparent);
+  min-width: 25em;
+  max-width: 42%;
+  color: #f6fbff;
+  font-size: inherit;
+  line-height: 1.27;
+}
+#cottage #room-trip:is(:hover, :focus-visible) {
+  background-color: #233f6a8a;
+}
+#room-trip::before,
+#room-trip::after {
+  position: absolute;
+  content: "";
+  width: 100%;
+  height: max(1px, 0.1em);
+  background: linear-gradient(90deg, #a4d9ffb8, transparent);
+}
+#room-trip::before {
+  top: 0;
+}
+#room-trip::after {
+  bottom: 0;
+}
+#trip-title {
+  color: #d2edff;
+  font-size: 1.2em;
+  font-weight: 500;
+}
+#trip-title::before {
+  content: "";
+  position: absolute;
+  left: 2.52em;
+  top: 0.8em;
+  width: 0.77em;
+  height: 0.77em;
+  border: 0.1em solid #a2caf3;
+  border-radius: 0.18em;
+  box-shadow:
+    0 0 0.49em #7cbfff45,
+    inset 0 0 0.22em #9dd9ff42;
+}
+#trail-status {
+  font-size: 1.13em;
+}
+@media (max-aspect-ratio: 11/10) {
+  .room-world {
+    mask-image: linear-gradient(transparent, black 11% 89%, transparent);
+  }
+}
+@media (max-width: 900px) {
+  #cottage {
+    font-size: clamp(8px, 1.14vw, 9px);
+    --gutter: 1.8em;
+  }
+  #cottage #room-trip {
+    top: 11em;
+    max-width: 52%;
+  }
+}
+@media (max-width: 690px) {
+  .room-header {
+    top: 2.15em;
+  }
+  #cottage #room-trip {
+    top: 10.6em;
+    min-width: 0;
+    max-width: 70%;
+    padding: 0.55em 1.6em 0.55em 3.7em;
+  }
+  #trip-title::before {
+    left: 1.36em;
+    top: 0.64em;
+  }
+  #trip-title,
+  #trail-status {
+    font-size: 1.42em;
+  }
+}
+@media (max-width: 470px) {
+  #cottage {
+    --gutter: 1.5em;
+    --scene: 159vw;
+  }
+  #cottage .vitals {
+    width: calc(100vw - 3.6em);
+    gap: 0.95em;
+    padding: 0 1.6em 0 8em;
+  }
+  .room-clock {
+    padding-left: 0.65em;
+  }
+  .room-clock svg {
+    display: none;
+  }
+  .room-clock time {
+    font-size: 1.76em;
+  }
+  #cottage #room-pet {
+    width: 23%;
+    top: 54%;
+  }
+}
+@media (min-aspect-ratio: 21/9) {
+  #cottage {
+    font-size: min(1vw, 1.95dvh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cottage *,
+  .rain::before,
+  .rain::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

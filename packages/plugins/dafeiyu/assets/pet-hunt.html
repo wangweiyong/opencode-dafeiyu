@@ -10,73 +10,93 @@
     <title>大肥鱼 · 远征手记</title>
     <link rel="preload" as="image" href="./pet-sprites/rainy-bedroom.webp" />
     <link rel="stylesheet" href="./journal.css" />
+    <link rel="stylesheet" href="./cottage.css" />
     <script defer src="./generated/main.js"></script>
   </head>
   <body>
     <main id="cottage" aria-labelledby="room-title">
+      <h1 class="sr-only" id="room-title" data-i="cottage"></h1>
+      <svg aria-hidden="true" width="0" height="0" class="room-art">
+        <defs>
+          <linearGradient id="silver" x2=".2" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset=".6" stop-color="#d6edff" />
+            <stop offset="1" stop-color="#86abed" />
+          </linearGradient>
+          <linearGradient id="aqua" x2=".3" y2="1">
+            <stop stop-color="#f1ffff" />
+            <stop offset=".44" stop-color="#62ecff" />
+            <stop offset="1" stop-color="#4083f7" />
+          </linearGradient>
+          <pattern id="lace" width="18" height="7" patternUnits="userSpaceOnUse">
+            <path
+              fill="none"
+              stroke="#e3f2ff"
+              stroke-width="1.15"
+              d="M0 7Q4-3 9 7Q14-3 18 7M3 7Q9-5 15 7M7 7 9 3 11 7"
+            />
+            <circle cx="9" cy="1.4" r="1.1" fill="white" />
+          </pattern>
+        </defs>
+      </svg>
       <div class="room-world">
         <div class="rain" aria-hidden="true"></div>
-        <div id="room-pet" role="img" data-label="dafeiyu" hidden></div>
-        <button class="trail-status" id="trail-status" data-page="camp" aria-haspopup="dialog" hidden></button>
+        <div class="phone-light" aria-hidden="true"></div>
+        <button class="room-object" data-page="workshop" data-label="worktable" aria-haspopup="dialog"></button>
+        <button class="room-object" data-page="log" data-label="log" aria-haspopup="dialog"></button>
+        <button class="room-object" data-page="album" data-label="album" aria-haspopup="dialog"></button>
+        <button class="room-object" data-page="camp" data-label="satchel" aria-haspopup="dialog"></button>
+        <div id="room-pet" role="img" data-label="dafeiyu"></div>
       </div>
       <header class="room-header">
-        <div class="room-title">
-          <svg aria-hidden="true" viewBox="0 0 40 40">
-            <path fill="#fbe6b5" d="M29 31A16 16 0 0 1 17 3a16 16 0 1 0 12 28Z" />
-            <path
-              fill="#fff1ca"
-              d="m26 3 1.5 6.5L34 11l-6.5 1.5L26 19l-1.5-6.5L18 11l6.5-1.5ZM34 18l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"
-            />
-          </svg>
-          <h1 id="room-title" data-i="cottage"></h1>
-          <span id="today"></span>
-        </div>
-        <div class="purse">
-          <span
-            ><i class="dew-icon" aria-hidden="true"></i><span class="sr-only" data-i="dew"></span
-            ><span id="dew">–</span></span
-          >
-          <span
-            ><i class="coin-icon" aria-hidden="true"></i><span class="sr-only" data-i="coins"></span
-            ><span id="coins">–</span></span
-          >
-          <span
-            ><i class="scale-icon" aria-hidden="true"></i><span class="sr-only" data-i="shards"></span
-            ><span id="shards">–</span></span
-          >
+        <div class="glass vitals">
+          <svg class="trim" aria-hidden="true"><rect width="100%" height="7" fill="url(#lace)" /></svg>
+          <svg class="trim lower" aria-hidden="true"><rect width="100%" height="7" fill="url(#lace)" /></svg>
+          <button class="portrait" data-page="notebook" data-label="notebook" aria-haspopup="dialog">
+            <span class="face"></span>
+            <span id="room-level"></span>
+            <i class="spark gold" aria-hidden="true"></i>
+          </button>
+          <div class="gauge bond">
+            <label for="room-xp">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 21 3.5 12C-3 4 7-1 12 6 17-1 27 4 20.5 12Z" fill="url(#aqua)" stroke="#bcfaff" />
+              </svg>
+              <span data-i="roomBond"></span>
+            </label>
+            <progress id="room-xp" max="120" value="0"></progress>
+            <span id="xp-text" aria-hidden="true"></span>
+          </div>
+          <div class="gauge stamina">
+            <label for="room-energy">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M14 1 3 14h8L9 23 21 9h-8Z" fill="#e4ff91" stroke="#fffac3" />
+              </svg>
+              <span data-i="roomEnergy"></span>
+            </label>
+            <progress id="room-energy" value="0"></progress>
+            <span id="energy-text" aria-hidden="true"></span>
+          </div>
+          <div class="room-clock">
+            <svg aria-hidden="true" viewBox="0 0 39 37">
+              <path d="M16 4A15 15 0 1 0 31 26 16 16 0 0 1 16 4Z" fill="url(#silver)" stroke="#fcf4ff" />
+              <path
+                d="M20 14h6l-6 7h6M28 4h7l-7 8h7"
+                stroke="#f6f8ff"
+                stroke-width="1.8"
+                fill="none"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <time id="room-time"></time><span id="period"></span>
+            <i class="spark gold" aria-hidden="true"></i>
+          </div>
         </div>
       </header>
-      <nav class="room-nav" aria-labelledby="room-title">
-        <button class="prop pack" data-page="camp" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path
-              d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M4 11a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"
-            />
-            <path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5M8 10h8m-3 0v1.5" />
-          </svg>
-          <span data-i="satchel"></span>
-        </button>
-        <button class="prop tools" data-page="workshop" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M2 17h20l-1 2q-.5 1-2 1H5q-1.5 0-2-1Z" />
-            <path d="m12 7 .9 2.6 2.6.9-2.6.9L12 14l-.9-2.6-2.6-.9 2.6-.9Z" />
-          </svg>
-          <span data-i="worktable"></span>
-        </button>
-        <button class="prop book" data-page="log" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 .4M5 12l4 .4M18 5v7l-1.5-1.5L15 12V5" />
-          </svg>
-          <span data-i="log"></span>
-        </button>
-        <button class="prop letters" data-page="album" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <rect x="2" y="5" width="20" height="15" rx="2.5" />
-            <path d="m3 7 8 6q1 .8 2 0l8-6M3 19l6-7m12 7-6-7" />
-          </svg>
-          <span data-i="album"></span><b id="mail-dot" hidden></b>
-        </button>
-      </nav>
+      <button id="room-trip" data-page="camp" aria-haspopup="dialog" hidden>
+        <span id="trip-title" data-i="roomTrip"></span>
+        <span id="trail-status"></span>
+      </button>
     </main>
     <p id="notice" role="status" popover="manual"></p>
     <dialog id="field-panel" aria-labelledby="panel-title">
@@ -236,7 +256,7 @@
         <button id="close-replay" data-i="back"></button>
       </div>
       <div class="screen">
-        <canvas width="900" height="460"></canvas>
+        <canvas width="1280" height="720"></canvas>
         <div class="meters"><span id="fish-life"></span><span id="dragon-life"></span></div>
         <span id="replay-cue"></span>
       </div>

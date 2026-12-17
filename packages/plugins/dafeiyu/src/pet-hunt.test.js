@@ -351,7 +351,7 @@ test("Thunderhorn rests, recharges, discharges, and can be stunned by a wall", (
   expect(duel.events.at(-1).phase).toBe("wall")
 })
 
-test("a real failed hunt can earn both a horn print and a replayable snapshot, once", () => {
+test("a failed hunt keeps the horn illustration and personality effects without replay snapshots", () => {
   const camp = newCamp()
   Object.assign(camp.gear, { evade: "slip", finish: "counter", style: "careful" })
   let seed = 9901
@@ -377,8 +377,8 @@ test("a real failed hunt can earn both a horn print and a replayable snapshot, o
   expect(trophy.taken).toBeGreaterThan(1000)
   expect(trophy.taken).toBeLessThan(91000)
   expect(trophy.at).toBe(duel.events.find((e) => e.part).time)
-  expect(photos.some((p) => p.scene === "airborne" && p.hunt === "horn")).toBe(true)
-  expect(photos.some((p) => p.scene === "summit")).toBe(false)
+  expect(photos.map((p) => p.scene)).toEqual(["part"])
+  expect(camp.collected).toEqual(["thunderhorn/part"])
   expect(huntMemories(camp, hunt, settleHunt(camp, hunt))).toEqual([])
   const receipt = settleHunt(camp, hunt)
   huntMemories(camp, hunt, receipt)
@@ -386,6 +386,30 @@ test("a real failed hunt can earn both a horn print and a replayable snapshot, o
   expect(dailyMemory(camp, hunt.returns + 60000)).toBe("practice")
   expect(dailyMemory(camp, hunt.returns + 86400000)).toBe("dream")
   expect(dailyMemory(camp, hunt.returns + 86400001)).toBeUndefined()
+})
+
+test("a hunt without milestone artwork only adds a night card, even on a close first win", () => {
+  const camp = newCamp()
+  const hunt = {
+    id: "shoals",
+    version: 6,
+    target: 3,
+    gear: camp.gear,
+    result: "won",
+    hp: 100,
+    frames: [{ fish: { hp: 1 } }],
+    events: [{ part: true, time: 2 }, { perfect: true, dodge: 5 }, { miss: "hammer" }, { miss: "charge" }],
+    part: true,
+    duration: 12,
+    returns: 12000,
+    anecdote: "stars",
+  }
+  const receipt = settleHunt(camp, hunt)
+  const photos = huntMemories(camp, hunt, receipt)
+  expect(photos.map((p) => p.scene)).toEqual(["stars"])
+  expect(camp.collected).toEqual(["lantern/stars"])
+  expect(receipt).toMatchObject({ prints: 1, mood: "exhausted", discovery: true })
+  expect(receipt.moments).toHaveLength(4)
 })
 
 test("a queued departure snapshots gear and splits the original duration across battles", () => {

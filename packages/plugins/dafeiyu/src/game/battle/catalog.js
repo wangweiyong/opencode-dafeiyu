@@ -72,6 +72,7 @@ export const huntSpecies = [
   },
   {
     id: "cloudwing",
+    field: "mossshell",
     name: ["雾翎狮鹫", "Mistplume"],
     place: ["云栖山脊", "Cloudrest Ridge"],
     health: 520,
@@ -86,7 +87,7 @@ export const huntSpecies = [
   },
   {
     id: "lantern",
-    field: "mossshell",
+    field: "thunderhorn",
     post: ["reef-boat", "reef-tracks"],
     name: ["灯潮镰蜥", "Lanternfin"],
     place: ["荧光浅滩", "Glimmer Shoals"],
@@ -101,7 +102,7 @@ export const huntSpecies = [
   },
   {
     id: "aurora",
-    field: "cloudwing",
+    field: "thunderhorn",
     post: ["storm-kite", "storm-letter"],
     name: ["极光雪隼", "Aurora falcon"],
     place: ["永夜雪原", "Nightfall Snowfield"],

@@ -1,22 +1,25 @@
 import { recordedSpecies } from "../battle/catalog.js"
 
-// A print points into the immutable recording. Only illustrated milestones use a separate image.
+function nightScene(target) {
+  return target % 2 ? "stars" : "whale"
+}
+
+export function collectibleScenes(species, target) {
+  const night = nightScene(target)
+  return species.post ? [night] : ["part", "summit", night]
+}
+
 export function huntMemories(camp, hunt, receipt) {
   const species = recordedSpecies(hunt)
   const memory = (camp.memory ??= { losses: {}, curious: 0, brave: 0, sleepy: 0 })
   const won = hunt.result === "won"
   const losses = (memory.losses[species.id] = won ? 0 : (memory.losses[species.id] ?? 0) + 1)
   const knock = hunt.events.find((e) => e.hit === "hurt" && e.stagger)
-  const dodge = hunt.events.find((e) => e.dodge >= 5)
   const part = hunt.events.find((e) => e.part)
-  const misses = hunt.events.filter(
-    (e) => (e.miss && ["charge", "hammer", "cannon"].includes(e.miss)) || (e.hit && e.hit !== "hurt"),
-  )
-  const whiff = misses.find((e, i) => e.miss && misses[i - 1]?.miss)
   const finish = hunt.frames.at(-1)
   const close = won && finish.fish.hp <= hunt.hp * 0.05
   const photos = []
-  function add(scene, at, rank, file) {
+  function add(scene, at, file) {
     const key = species.id + "/" + scene
     if (camp.collected.includes(key)) return
     camp.collected.push(key)
@@ -31,7 +34,7 @@ export function huntMemories(camp, hunt, receipt) {
       target: hunt.target,
       at: at == null ? undefined : Math.min(hunt.duration, at),
       scene,
-      rank,
+      rank: "rare",
       file,
       gear: hunt.gear,
       outfit: hunt.outfit,
@@ -39,16 +42,9 @@ export function huntMemories(camp, hunt, receipt) {
       level: hunt.rank,
     })
   }
-  if (part) add("part", part.time, "rare", species.post ? undefined : species.id + "-part")
-  if (receipt.discovery) add("summit", hunt.duration, "rare", species.post ? undefined : species.id + "-summit")
-  if (hunt.anecdote === "stars" || hunt.anecdote === "whale") add(hunt.anecdote, undefined, "rare")
-  if (dodge) add("weave", dodge.time, "highlight")
-  if (whiff) add("missed", whiff.time, "highlight")
-  if (close) add("close", hunt.duration, "highlight")
-  if (knock) add("airborne", knock.time + 0.12, "ordinary")
-  if (!won) add("defeat", hunt.duration, "ordinary")
-  const perfect = hunt.events.find((e) => e.perfect)
-  if (perfect) add("perfect", perfect.time, "highlight")
+  if (!species.post && part) add("part", part.time, species.id + "-part")
+  if (!species.post && receipt.discovery) add("summit", hunt.duration, species.id + "-summit")
+  if (hunt.anecdote === "stars" || hunt.anecdote === "whale") add(hunt.anecdote)
   if (won || part) memory.brave++
   if (losses || hunt.itinerary === "roam") memory.sleepy++
   if (hunt.anecdote) memory.curious++
@@ -81,7 +77,7 @@ export function dailyMemory(camp, now) {
 }
 
 export function travelStory(camp, minutes) {
-  if (minutes >= 120 && Math.random() < 0.14) return camp.target % 2 ? "stars" : "whale"
+  if (minutes >= 120 && Math.random() < 0.14) return nightScene(camp.target)
   const memory = camp.memory
   if (Math.random() > (minutes >= 120 ? 1 : minutes >= 60 ? 0.8 : minutes ? 0.5 : 0.12)) return
   const options = ["snack", "stone", "chase"]

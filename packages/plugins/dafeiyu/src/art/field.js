@@ -2,9 +2,10 @@ import { huntSwordForms, huntSpecies, huntMoves, huntSkills, legacySpecies } fro
 import { huntField, huntView, huntLimit, huntFishRadius, huntDepth } from "../game/battle/field.js"
 import { huntPose, huntTravelClips } from "./motion.js"
 import { HuntBeast } from "./rig.js"
+import { drawBackdrop } from "./scenery.js"
 
 export class HuntArt {
-  constructor(target, modern) {
+  constructor(target, modern, beast) {
     const image = (path) => {
       const resource = new Image()
       resource.src = "./pet-sprites/" + path + ".webp"
@@ -12,18 +13,14 @@ export class HuntArt {
     }
     this.swords = Object.fromEntries(Object.keys(huntSwordForms).map((name) => [name, image("sword-" + name)]))
     this.motion = image("battle-motion")
-    const loads = [this.motion, ...Object.values(this.swords)].map((i) => i.decode())
+    const species = huntSpecies[target]
+    this.field = image("field-" + (species.field ?? species.id))
+    const loads = [this.field, this.motion, ...Object.values(this.swords)].map((i) => i.decode())
     if (modern) {
-      const id = huntSpecies[target].id
-      this.beast = new HuntBeast(id)
-      this.field = image("field-" + (huntSpecies[target].field ?? id))
-      loads.push(this.beast.ready, this.field.decode())
+      this.beast = beast ?? new HuntBeast(species.id)
+      loads.push(this.beast.ready)
     } else {
       this.legacy = image("hunt-monsters")
-      this.terrain = document.createElement("canvas")
-      this.terrain.width = huntField.width
-      this.terrain.height = huntField.height
-      this.drawBasin(this.terrain.getContext("2d"))
       loads.push(this.legacy.decode())
     }
     this.ready = Promise.all(loads)
@@ -38,84 +35,6 @@ export class HuntArt {
     if (stroke) {
       c.strokeStyle = stroke
       c.lineWidth = 1
-      c.stroke()
-    }
-  }
-
-  drawBasin(c) {
-    for (const [x, y, rx, ry] of [
-      [130, -57, 137, 105],
-      [870, 410, 181, 89],
-      [545, 440, 75, 32],
-      [781, 15, 80, 36],
-      [31, 321, 63, 51],
-    ]) {
-      for (let i = 0; i < 9; i++) {
-        c.beginPath()
-        for (let j = 0; j <= 120; j++) {
-          const a = (j * Math.PI) / 60
-          const k = 1 + 0.13 * Math.sin(3 * a + x) + 0.08 * Math.cos(7 * a + y)
-          const px = x + (rx + i * 13) * Math.cos(a) * k
-          const py = y + (ry + i * 8) * Math.sin(a) * k
-          if (!j) c.moveTo(px, py)
-          else c.lineTo(px, py)
-        }
-        c.strokeStyle = i % 3 ? "#889a751d" : "#899a7633"
-        c.stroke()
-      }
-    }
-    let seed = 671
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    for (let i = 0; i < 225; i++) {
-      const x = random() * 900,
-        y = random() * 460
-      c.fillStyle = i % 7 ? "#9bb7a22b" : "#db9a5a7a"
-      c.fillRect(x, y, random() * 3 + 0.6, 1)
-    }
-    for (const [ox, oy, spread, count] of [
-      [5, 230, 60, 23],
-      [843, 435, 105, 43],
-      [666, -10, 124, 48],
-      [330, 476, 100, 22],
-    ]) {
-      for (let i = 0; i < count; i++) {
-        const x = ox + (random() - 0.5) * spread * 2,
-          y = oy + (random() - 0.5) * spread * 0.6
-        const r = random() * 20 + 3
-        this.polygon(c, "#172a26", [
-          [x - r, y + 4],
-          [x - r * 0.5, y - r * 0.66],
-          [x + r * 0.25, y - r],
-          [x + r, y - 2],
-          [x + r * 0.65, y + r * 0.32],
-        ])
-        this.polygon(c, i % 8 ? "#46544a" : "#976448", [
-          [x - r, y + 4],
-          [x - r * 0.5, y - r * 0.66],
-          [x + r * 0.25, y - r],
-          [x, y - 2],
-        ])
-        this.polygon(c, i % 8 ? "#34483f" : "#c38250", [
-          [x, y - 2],
-          [x + r * 0.25, y - r],
-          [x + r, y - 2],
-          [x + r * 0.65, y + r * 0.32],
-        ])
-      }
-    }
-    // Small ticks anchor the scale and stay clear of the combat silhouettes.
-    c.strokeStyle = "#b8c5aa60"
-    for (const [x, y] of [
-      [22, 22],
-      [878, 22],
-      [22, 438],
-      [878, 438],
-    ]) {
-      c.beginPath()
-      c.moveTo(x - 5, y)
-      c.lineTo(x + 5, y)
-      c.moveTo(x, y - 5)
-      c.lineTo(x, y + 5)
       c.stroke()
     }
   }
@@ -197,53 +116,31 @@ export class HuntArt {
     const c = canvas.getContext("2d")
     const w = canvas.width,
       h = canvas.height,
-      f = state.fish,
-      b = state.boss
+      f = state.fish
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.imageSmoothingQuality = "high"
     const modern = state.version >= 4
-    c.fillStyle = (modern ? ["#a7ad88", "#91b6a1", "#a5afc1"] : ["#273e38", "#264451", "#393846"])[state.species]
-    c.fillRect(0, 0, w, h)
     const view = state.view ?? huntView
     const z = Math.min(w / view.width, h / view.height)
-    const midX = (f.x + b.x) / 2,
-      midY = (f.y + b.y) / 2 - 44
-    if (modern) {
-      const field = this.field
-      const viewWidth = Math.min(field.naturalWidth, (field.naturalHeight * w) / h)
-      c.drawImage(
-        field,
-        (field.naturalWidth - viewWidth) * huntLimit(midX / huntField.width, 0, 1),
-        0,
-        viewWidth,
-        field.naturalHeight,
-        0,
-        0,
-        w,
-        h,
-      )
-    }
-    if (state.species >= 3) {
-      const snow = state.species === 4
-      const sky = c.createLinearGradient(0, 0, 0, h)
-      sky.addColorStop(0, snow ? "#302659dd" : "#104f61dc")
-      sky.addColorStop(1, snow ? "#d5faff98" : "#0b607775")
-      c.fillStyle = sky
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = snow ? "#f2f7ffdd" : "#adffcd"
-      for (let i = 1; i <= 65; i++) {
-        const x = (i * 137.37 + state.time * 8) % w
-        const y = (h * 3 + i * 47 + state.time * (snow ? 19 : -7)) % h
-        c.beginPath()
-        c.arc(x, y, ((1 + (i % 3)) * w) / 1000, 0, Math.PI * 2)
-        c.fill()
-      }
-    }
-    c.setTransform(z, 0, 0, z, w / 2 - midX * z, h / 2 - midY * z)
-    if (!modern) c.drawImage(this.terrain, 0, 0)
-    this.footprint(c, b)
+    const midX = (f.x + state.boss.x) / 2
+    drawBackdrop(c, this.field, huntLimit(midX / huntField.width, 0, 1))
+
+    // Both paintings have a narrow stone floor. Project depth onto that strip,
+    // leaving the actors upright and the simulation and recorded positions intact.
+    const gap = Math.abs(f.y - state.boss.y)
+    const depth = Math.min(0.48, (h * 0.19) / Math.max(1, gap * z))
+    const groundY = (y) => f.y + (y - f.y) * depth
+    const b = { ...state.boss, y: groundY(state.boss.y) }
+    const midY = (f.y + b.y) / 2
+    c.setTransform(z, 0, 0, z, w / 2 - midX * z, h * 0.815 - midY * z)
+    c.save()
+    c.translate(0, f.y)
+    c.scale(1, depth)
+    c.translate(0, -f.y)
+    this.footprint(c, state.boss)
+    c.restore()
     const radius = (modern ? huntSpecies : legacySpecies)[state.species].radius
-    c.fillStyle = modern ? "#4f523843" : "#0a211e70"
+    c.fillStyle = "#130d23a1"
     for (const [actor, r] of [
       [b, radius],
       [f, huntFishRadius],
@@ -252,7 +149,7 @@ export class HuntArt {
       c.ellipse(actor.x, actor.y, r, r * huntDepth * (modern ? 0.32 : 0.72), 0, 0, Math.PI * 2)
       c.fill()
     }
-    const bossInFront = (!modern || b.hp > 0) && b.y + (radius - huntFishRadius) * huntDepth * 0.5 >= f.y
+    const bossInFront = (!modern || b.hp > 0) && state.boss.y + (radius - huntFishRadius) * huntDepth * 0.5 >= f.y
     const drawBoss = () => {
       if (modern) {
         c.save()
@@ -298,7 +195,7 @@ export class HuntArt {
     if (bossInFront) drawBoss()
     for (const s of state.shots) {
       c.save()
-      c.translate(s.x, s.y)
+      c.translate(s.x, groundY(s.y))
       c.rotate(s.angle)
       this.polygon(c, "#87def2", [
         [12, 0],
@@ -316,7 +213,7 @@ export class HuntArt {
     }
     for (const s of state.splashes) {
       c.save()
-      c.translate(s.x, s.y - 23)
+      c.translate(s.x, groundY(s.y) - 23)
       c.globalAlpha = Math.max(0, 1 - s.age / 0.4)
       if (s.action === "counter") {
         c.rotate(-0.55)
