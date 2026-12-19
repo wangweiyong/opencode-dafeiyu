@@ -17,8 +17,8 @@ canvas{width:100%;display:block;aspect-ratio:16/9}
 #stage{position:absolute;left:14px;top:14px;background:#12242ada;padding:7px 12px;border-radius:6px;color:#ffe8b6}
 #life{position:absolute;bottom:10px;left:10%;width:80%;text-align:center;background:#10232bda;border-radius:6px;color:#ffedce;line-height:30px}
 #life:empty{display:none}#moves{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-#moves button{font-size:13px;padding:9px 4px}#replay{background:#76dabc;color:#0d2623;font-weight:bold;margin-top:auto}
-#replay.on{background:#f5ce8d}#bar{width:100%;margin:19px 0;cursor:pointer}
+#moves button{font-size:13px;padding:9px 4px}
+#bar{width:100%;margin:19px 0;cursor:pointer}
 #read{margin-left:auto;font:14px Consolas,monospace}#play{min-width:90px}footer{color:#99acb2;margin-top:18px;font-size:12px}
 #place{color:#94ddc9}#part{color:#e9bf80}label[hidden]{display:none}label{display:flex;gap:6px;padding:8px}
 @media(max-width:900px){main{grid-template-columns:1fr}body{padding:12px}nav button{font-size:14px;min-width:85px}#moves{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}nav small{display:none}aside{gap:9px}#life{font-size:12px}}
@@ -35,7 +35,6 @@ canvas{width:100%;display:block;aspect-ratio:16/9}
 <aside>
 <span id="place"></span><h2 id="name"></h2><p id="clue"></p><div id="part"></div>
 <div id="moves"></div>
-<button id="replay">▶ 大肥鱼实战回放</button>
 <p>实战由桌宠战斗引擎在本地模拟，不写入远征存档。</p>
 </aside></main>
 <footer>空格播放或暂停　·　← → 逐帧　·　选取招式可循环查看前摇、出招和收招</footer>

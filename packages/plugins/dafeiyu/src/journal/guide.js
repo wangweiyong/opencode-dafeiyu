@@ -1,9 +1,10 @@
 import { huntSpecies } from "../game/battle/catalog.js"
 import { collectibleScenes } from "../game/memory/experience.js"
+import { actor } from "../hunt/cels.js"
 import { byId, element, button, task } from "./dom.js"
 import { tr, language, word, photoTitles } from "./words.js"
 
-export function createGuide(state, navigate, openReplay) {
+export function createGuide(state, navigate, openReplay, edit, depart) {
   const scenes = huntSpecies.map(collectibleScenes)
   const collectionKeys = scenes.flatMap((list, i) => list.map((scene) => huntSpecies[i].id + "/" + scene))
   async function showGuide() {
@@ -11,7 +12,7 @@ export function createGuide(state, navigate, openReplay) {
     if (state.page !== "guide") return
     byId("guide-summary").textContent =
       tr("已讨伐 ", "Cleared ") +
-      state.camp.cleared.length +
+      huntSpecies.filter((_, i) => state.camp.cleared.includes(i)).length +
       " / " +
       huntSpecies.length +
       " · " +
@@ -29,17 +30,18 @@ export function createGuide(state, navigate, openReplay) {
           )
           return card
         }
-        const hunts = entries.filter((e) => e.version >= 4 && e.target === i)
+        const hunts = entries.filter((e) => e.target === i)
         const photo = element("img")
         photo.alt = s.place[language]
-        photo.src = "./pet-sprites/field-" + (s.field ?? s.id) + ".webp"
+        photo.src = "./pet-sprites/field-" + s.id + ".webp"
         photo.className = "guide-field"
-        card.append(
-          photo,
-          element("small", "", s.place[language]),
+        const details = element("div")
+        card.append(photo, details)
+        details.append(
+          element("small", "", "0" + (i + 1) + "  ·  " + s.place[language]),
           element("h2", "", s.name[language]),
           element("p", "hint", s.clue[language]),
-          element("p", "loot", s.part[language] + " → " + word(s.unlock) + " / " + word(s.id)),
+          element("p", "loot", s.part[language]),
           element(
             "p",
             "hint",
@@ -62,9 +64,32 @@ export function createGuide(state, navigate, openReplay) {
           const badge = element("span", found ? "found" : "", (found ? "✓ " : "○ ") + label)
           collection.append(badge)
         }
-        card.append(collection)
+        if (i === 0) {
+          card.classList.add("first-hunt")
+          const scene = element("div", "guide-scene")
+          const sprite = actor("bull", "idle", 0, -1, 0, 0, 1)
+          const canvas = element("canvas")
+          canvas.width = sprite.w
+          canvas.height = sprite.h
+          const page = new Image()
+          page.onload = () =>
+            canvas.getContext("2d").drawImage(page, sprite.sx, sprite.sy, sprite.w, sprite.h, 0, 0, sprite.w, sprite.h)
+          page.src = "./hunt/" + sprite.key + ".webp"
+          photo.replaceWith(scene)
+          scene.append(photo, canvas)
+          const row = element("div", "row")
+          const start = button(tr("出发讨伐", "Start hunt"), () => task(depart), "depart")
+          if (state.camp.active) {
+            start.textContent = word("spectate")
+            start.onclick = () => byId("watch").click()
+          }
+          row.append(button(word("loadout"), edit), start)
+          details.append(collection, element("p", "equipped", state.camp.loadout.map(word).join(" · ")), row)
+        } else {
+          details.append(collection, element("p", "hint", tr("尚未开放讨伐", "Hunt unavailable")))
+        }
         if (hunts.length)
-          card.append(button(word("replay"), () => task(() => openReplay(hunts[0].id, 0)), "text-button"))
+          details.append(button(word("replay"), () => task(() => openReplay(hunts[0].id, 0)), "text-button"))
         return card
       }),
     )

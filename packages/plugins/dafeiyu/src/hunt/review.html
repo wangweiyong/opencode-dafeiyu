@@ -1,0 +1,66 @@
+<div class="book">
+  <div class="mast">
+    <div class="brand" autofocus tabindex="-1">大肥鱼 <span>动作图鉴</span></div>
+    <div class="cast">
+      <button data-who="hero">大肥鱼</button>
+      <button data-who="bull">雷角兽</button>
+    </div>
+    <button class="return">返回配装</button>
+  </div>
+  <div class="library">
+    <div class="filters">
+      <div class="phases">
+        <button data-phase="bull">一阶段</button>
+        <button data-phase="storm">二阶段</button>
+      </div>
+      <button class="motionOnly" aria-pressed="false">只看独立动作</button>
+    </div>
+    <div class="entries" aria-label="动作列表"></div>
+    <div class="turnpage">
+      <button class="prev">‹　上一项</button><span class="ordinal"></span><button class="next">下一项　›</button>
+    </div>
+  </div>
+  <div class="viewer">
+    <div class="summary">
+      <div class="headline"><span class="tag"></span><strong></strong><span class="spec"></span></div>
+      <div class="caption"></div>
+    </div>
+    <div class="screen">
+      <canvas width="1440" height="800" aria-label="动作预览"></canvas>
+      <div class="drawings"></div>
+      <div class="switches">
+        <button class="tell" aria-pressed="true" hidden>红光</button>
+        <button class="electric" aria-pressed="true" hidden>雷电</button>
+        <button class="compare" aria-pressed="false">待机叠影</button>
+        <button class="plainBg" aria-pressed="false">纯色背景</button>
+      </div>
+      <div class="clip"></div>
+      <div class="at"></div>
+    </div>
+    <div class="timeline">
+      <div class="track">
+        <div class="rail"></div>
+        <div class="marks"></div>
+        <input type="range" min="0" step="1" value="0" aria-label="动作帧" />
+      </div>
+      <div class="deck">
+        <button class="stepBack" title="上一帧　←　按住 Shift 切到上一张原画" aria-label="上一帧">
+          <svg viewBox="0 0 24 24"><path d="M6 5v14M18 5L9 12l9 7z" /></svg>
+        </button>
+        <button class="play"></button>
+        <button class="stepNext" title="下一帧　→　按住 Shift 切到下一张原画" aria-label="下一帧">
+          <svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z" /></svg>
+        </button>
+        <span class="elapsed"></span>
+        <span class="hintKeys">← → 逐帧　Shift + ← → 逐张原画　↑ ↓ 切招</span>
+        <div class="rates">
+          <button data-rate="0.25">0.25×</button>
+          <button data-rate="0.5">0.5×</button>
+          <button data-rate="1" aria-pressed="true">1×</button>
+        </div>
+        <button class="loop" aria-pressed="true">循环</button>
+      </div>
+    </div>
+    <div class="sheet" aria-label="点击定格"></div>
+  </div>
+</div>

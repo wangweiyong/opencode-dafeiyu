@@ -14,7 +14,7 @@
     <script defer src="./generated/main.js"></script>
   </head>
   <body>
-    <main id="cottage" aria-labelledby="room-title">
+    <main id="cottage" aria-labelledby="room-title" hidden>
       <h1 class="sr-only" id="room-title" data-i="cottage"></h1>
       <svg aria-hidden="true" width="0" height="0" class="room-art">
         <defs>
@@ -22,11 +22,6 @@
             <stop stop-color="#fff" />
             <stop offset=".6" stop-color="#d6edff" />
             <stop offset="1" stop-color="#86abed" />
-          </linearGradient>
-          <linearGradient id="aqua" x2=".3" y2="1">
-            <stop stop-color="#f1ffff" />
-            <stop offset=".44" stop-color="#62ecff" />
-            <stop offset="1" stop-color="#4083f7" />
           </linearGradient>
           <pattern id="lace" width="18" height="7" patternUnits="userSpaceOnUse">
             <path
@@ -42,10 +37,30 @@
       <div class="room-world">
         <div class="rain" aria-hidden="true"></div>
         <div class="phone-light" aria-hidden="true"></div>
+        <svg class="desk-screens" viewBox="0 0 1536 1024" aria-hidden="true">
+          <defs>
+            <radialGradient id="lampshade" cy=".35" r=".72">
+              <stop stop-color="#fffcd2" />
+              <stop offset="1" stop-color="#ee9653" />
+            </radialGradient>
+          </defs>
+          <g fill="url(#lampshade)" stroke="#b06545" stroke-width="2">
+            <path d="M1049 85L1020 161C1017 202 1143 213 1138 175L1126 92Z" />
+            <ellipse cx="1088" cy="90" rx="39" ry="16" fill="#fff8cd" transform="rotate(6 1088 90)" />
+          </g>
+          <g transform="matrix(.526 .304 -.251 .607 1227 222)">
+            <rect width="180" height="120" fill="#defaff" />
+            <path fill="#72caff" d="M0 0H180V13H0Z" />
+            <path fill="#beecfc" d="M20 28H140V35H20Z M20 40H112V46H20Z" />
+            <rect x="20" y="54" width="135" height="46" rx="4" fill="white" />
+          </g>
+        </svg>
         <button class="room-object" data-page="workshop" data-label="worktable" aria-haspopup="dialog"></button>
         <button class="room-object" data-page="log" data-label="log" aria-haspopup="dialog"></button>
         <button class="room-object" data-page="album" data-label="album" aria-haspopup="dialog"></button>
-        <div id="room-pet" role="img" data-label="dafeiyu" hidden></div>
+        <div id="room-pet" role="img" hidden>
+          <div class="room-sprite"></div>
+        </div>
       </div>
       <header class="room-header">
         <div class="glass vitals">
@@ -66,20 +81,9 @@
                 <circle cx="40" cy="40" r="4" fill="#233961" stroke="#ffefc3" stroke-width="2" />
               </svg>
             </span>
-            <span id="room-level"></span>
             <i class="spark gold" aria-hidden="true"></i>
           </button>
-          <div class="gauge bond">
-            <label for="room-xp">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M12 21 3.5 12C-3 4 7-1 12 6 17-1 27 4 20.5 12Z" fill="url(#aqua)" stroke="#bcfaff" />
-              </svg>
-              <span data-i="roomBond"></span>
-            </label>
-            <progress id="room-xp" max="120" value="0"></progress>
-            <span id="xp-text" aria-hidden="true"></span>
-          </div>
-          <div class="gauge stamina">
+          <div class="gauge">
             <label for="room-energy">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M14 1 3 14h8L9 23 21 9h-8Z" fill="#e4ff91" stroke="#fffac3" />
@@ -105,12 +109,27 @@
           </div>
         </div>
       </header>
+      <button id="guide-entry" data-page="guide" class="glass" aria-haspopup="dialog" data-label="guide">
+        <svg
+          viewBox="0 0 32 32"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        >
+          <path d="M9 21C16 16 23 9 28 3c0 6-7 15-16 21Zm-2-2 7 7m-4-3-6 6" />
+          <path d="m8 5 1.2 3.8L13 10l-3.8 1.2L8 15l-1.2-3.8L3 10l3.8-1.2Z" fill="currentColor" stroke="none" />
+        </svg>
+        <span data-i="guide"></span>
+      </button>
       <div id="room-trip" hidden>
         <span id="trip-title" data-i="roomTrip"></span>
         <span id="trail-status"></span>
         <button id="watch" hidden data-i="spectate"></button>
       </div>
     </main>
+    <div id="loadout-editor"></div>
     <p id="notice" role="status" popover="manual"></p>
     <dialog id="field-panel" aria-labelledby="panel-title">
       <div class="panel-bar">
@@ -126,28 +145,19 @@
           <div id="bestiary"></div>
         </section>
         <section id="workshop" class="page" hidden>
-          <div class="bench-resources" id="bench-resources"></div>
-          <p id="income"></p>
           <div class="bench">
             <article class="panel">
               <h2 data-i="loadout"></h2>
-              <div id="gear"></div>
-              <h3 data-i="presets"></h3>
-              <div id="presets"></div>
+              <p id="loadout-summary"></p>
+              <p class="hint" data-i="nextHunt"></p>
+              <div class="row">
+                <button id="edit-kit" data-i="editKit"></button>
+                <button data-page="guide" data-i="guide"></button>
+              </div>
             </article>
             <article class="panel">
-              <h2 data-i="training"></h2>
-              <div id="training"></div>
-              <h3 data-i="forge"></h3>
-              <div id="materials"></div>
-              <button id="craft"></button>
-              <h3 data-i="relics"></h3>
-              <div id="relics"></div>
-              <h3 data-i="wardrobe"></h3>
+              <h2 data-i="wardrobe"></h2>
               <div id="wardrobe" class="choices"></div>
-              <div class="preview">
-                <span id="skill-preview" aria-hidden="true"></span><span id="preview-label"></span>
-              </div>
             </article>
           </div>
         </section>
@@ -186,15 +196,6 @@
         </section>
       </div>
     </dialog>
-    <dialog id="lab" aria-labelledby="lab-title">
-      <div class="row">
-        <h2 id="lab-title"></h2>
-        <button id="lab-back" data-i="back"></button>
-      </div>
-      <p id="lab-help" class="hint"></p>
-      <div id="lab-controls"></div>
-      <div id="lab-results"></div>
-    </dialog>
     <dialog id="print" aria-labelledby="print-place">
       <div class="replay-heading">
         <h2 id="print-place"></h2>
@@ -217,14 +218,14 @@
         <button id="close-replay" data-i="back"></button>
       </div>
       <div class="screen">
-        <canvas width="1280" height="720"></canvas>
-        <div class="meters"><span id="fish-life"></span><span id="dragon-life"></span></div>
-        <span id="replay-cue"></span>
+        <canvas width="1600" height="900" aria-labelledby="replay-name"></canvas>
+        <progress id="battle-load" max="1" value="0"></progress>
       </div>
       <div class="transport">
         <button id="playback"></button><button id="rewind" data-i="rewind"></button
-        ><input id="scrub" type="range" min="0" step=".001" /><output id="clock"></output><button id="speed">1×</button>
-        <button id="hunt-sound" hidden></button>
+        ><input id="scrub" type="range" min="0" step=".001" /><output id="clock"></output
+        ><button id="speed">1×</button> <button id="hunt-sound"></button><button id="hud" data-i="hud"></button>
+        <button id="full" data-i="fullscreen"></button>
       </div>
       <p id="battle-summary" class="hint"></p>
       <div class="moments" id="moments"></div>

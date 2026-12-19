@@ -12,13 +12,14 @@ export function collectibleScenes(species, target) {
 
 export function huntMemories(camp, hunt, receipt) {
   const species = recordedSpecies(hunt)
+  if (species.archived) return []
   const memory = (camp.memory ??= { losses: {}, curious: 0, brave: 0, sleepy: 0 })
   const won = hunt.result === "won"
   const losses = (memory.losses[species.id] = won ? 0 : (memory.losses[species.id] ?? 0) + 1)
-  const knock = hunt.events.find((e) => e.hit === "hurt" && e.stagger)
-  const part = hunt.events.find((e) => e.part)
+  const knock = hunt.events.find((e) => e.type === "wound" && !e.poise)
+  const part = hunt.events.find((e) => e.type === "break")
   const finish = hunt.frames.at(-1)
-  const close = won && finish.fish.hp <= hunt.hp * 0.05
+  const close = won && finish.p.hp <= hunt.hp * 0.05
   const photos = []
   function add(scene, at, file) {
     const key = species.id + "/" + scene
@@ -39,8 +40,6 @@ export function huntMemories(camp, hunt, receipt) {
       file,
       gear: hunt.gear,
       outfit: hunt.outfit,
-      relic: hunt.relic,
-      level: hunt.rank,
     })
   }
   if (hasPostcards(species)) {
@@ -59,7 +58,7 @@ export function huntMemories(camp, hunt, receipt) {
         : "curious"
   receipt.mood =
     losses >= 3 ? "practice" : close ? "exhausted" : part ? "proud" : won ? "imitate" : knock ? "dizzy" : receipt.trait
-  if (hunt.events.some((e) => e.stagger && e.move === "ram")) memory.dream = hunt.returns
+  if (hunt.events.some((e) => e.launch)) memory.dream = hunt.returns
   memory.home = { at: hunt.returns + 45000, mood: receipt.mood }
   receipt.prints = photos.length
   return photos

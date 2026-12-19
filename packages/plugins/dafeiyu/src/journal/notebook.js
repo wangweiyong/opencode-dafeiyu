@@ -71,7 +71,8 @@ export function createNotebookPage(state, navigate, openReplay) {
         const row = element("article", "entry")
         row.append(element("small", "", new Date(note.at).toLocaleString()), element("p", "note-body", note.text))
         const trip = entries.get(note.hunt)
-        if (trip) row.append(button("▶ " + title(trip), () => task(() => openReplay(trip.id, 0)), "text-button"))
+        if (trip && !recordedSpecies(trip).archived)
+          row.append(button("▶ " + title(trip), () => task(() => openReplay(trip.id, 0)), "text-button"))
         return row
       }),
     )

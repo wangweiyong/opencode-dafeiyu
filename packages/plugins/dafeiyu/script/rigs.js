@@ -1,14 +1,11 @@
 import { readdir } from "node:fs/promises"
 import path from "node:path"
 
-export async function packRigs() {
-  const assets = "assets"
+export async function packRigs(folder = "assets/monster-rig") {
   const packed = {}
-  for (const name of (await readdir(path.join(assets, "monster-rig")))
-    .filter((name) => name.endsWith(".json"))
-    .sort()) {
+  for (const name of (await readdir(folder)).filter((name) => name.endsWith(".json")).sort()) {
     const id = path.basename(name, ".json"),
-      file = path.join(assets, "monster-rig", id)
+      file = path.join(folder, id)
     const data = await Bun.file(file + ".json").json()
     const atlas = await Bun.file(file + ".atlas").text()
     const regions = Object.fromEntries(

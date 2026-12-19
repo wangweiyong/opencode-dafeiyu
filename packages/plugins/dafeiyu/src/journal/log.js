@@ -1,8 +1,8 @@
 import { recordedSpecies } from "../game/battle/catalog.js"
 import { byId, button, task, element } from "./dom.js"
-import { tr, language, word, secs, relicName, findings, legacyFindings, momentName } from "./words.js"
+import { tr, language, word, secs, findings, momentName } from "./words.js"
 
-export function createLog(state, navigate, openReplay, openLab, writeNote) {
+export function createLog(state, navigate, openReplay, writeNote) {
   async function showLog() {
     const all = await state.ledger.hunts()
     const photos = await state.ledger.photos()
@@ -28,7 +28,9 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
         return b
       }),
     )
-    const victories = new Set(entries.filter((e) => e.result === "won").map((e) => recordedSpecies(e).id)).size
+    const victories = new Set(
+      entries.filter((e) => e.result === "won" && !recordedSpecies(e).archived).map((e) => e.target),
+    ).size
     const moves = entries.reduce((n, e) => n + (e.unlocked?.length ?? 0), 0)
     byId("day-summary").textContent = tr(
       "讨伐 " + victories + " 种魔物　·　习得 " + moves + " 个模组",
@@ -56,8 +58,8 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
           "p",
           "empty",
           tr(
-            "这一天还没有狩猎记录。大肥鱼归来后，就能在这里回看交手的经过。",
-            "No hunts recorded for this day. Her battle log will be here when she returns.",
+            "这一天还没有狩猎记录。可在魔物图鉴中选择雷角兽出发。",
+            "No hunts recorded for this day. Start a hunt in the field guide.",
           ),
         ),
       )
@@ -71,7 +73,7 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
       element(
         "p",
         "entry-info",
-        Object.values(entry.gear)
+        Object.values(entry.gear ?? {})
           .filter((id) => id !== "none")
           .map(word)
           .join(" / ") +
@@ -80,13 +82,19 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
           " " +
           word("shards"),
       ),
+    )
+    const note = button(tr("记一笔", "Add note"), () => writeNote(entry), "text-button")
+    if (species.archived) {
+      card.append(element("p", "hint", tr("旧版记录，仅保留战报。", "Archived report. Replay unavailable.")), note)
+      return card
+    }
+    card.append(
       button(
         tr("观看完整回放", "Watch full replay") + " · " + secs(entry.duration),
         () => task(() => openReplay(entry.id, 0)),
         "text-button",
       ),
     )
-    if (entry.rank) card.append(element("p", "hint", relicName(entry.relic, entry.rank)))
     if (entry.prints)
       card.append(
         button(
@@ -111,14 +119,7 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
         ),
       )
     if (entry.discovery)
-      card.append(
-        element(
-          "p",
-          "discovery",
-          (entry.version >= 4 ? findings : legacyFindings)[entry.target][language] +
-            (entry.version >= 4 && species.outfit ? " · " + word(species.outfit) : ""),
-        ),
-      )
+      card.append(element("p", "discovery", findings[entry.target][language] + " · " + word(species.outfit)))
     if (entry.moments?.length) {
       const timeline = element("details", "hunt-events")
       timeline.append(element("summary", "", tr("交战经过", "Battle events") + " · " + entry.moments.length))
@@ -132,8 +133,7 @@ export function createLog(state, navigate, openReplay, openLab, writeNote) {
         )
       card.append(timeline)
     }
-    card.append(button(tr("记一笔", "Add note"), () => writeNote(entry), "text-button"))
-    if (entry.version >= 6) card.append(button(word("lab"), () => task(() => openLab(entry.id)), "text-button"))
+    card.append(note)
     return card
   }
   return showLog

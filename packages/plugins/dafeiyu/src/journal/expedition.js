@@ -19,7 +19,7 @@ export function watchExpedition(state, update, playTape) {
     byId("room-trip").hidden = !trip
     if (!trip) return
     const time = battleTime(trip, now)
-    watch.hidden = time < 0 || time >= trip.duration
+    watch.hidden = recordedSpecies(trip).archived || time < 0 || time >= trip.duration
     const phase =
       time < 0 ? tr("寻路", "Tracking") : time < trip.duration ? tr("交战", "In battle") : tr("返程", "Returning")
     const home = new Date(trip.returns)

@@ -74,6 +74,7 @@ export function huntMoveBody(fish, boss, species, dx, dy, bossMoves, flank = 0) 
 }
 
 export function huntDanger(boss, point) {
+  if (boss.attack) return boss.attack.contains(boss, point)
   if (boss.move === "surge") return huntDistance(boss, point) <= huntMoves.surge.reach
   if (boss.stage === "backswing") return huntDistance(boss, point) <= 168
   if (boss.move === "dive") {

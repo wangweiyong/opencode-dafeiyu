@@ -1,3 +1,4 @@
+import { names, skills } from "../hunt/catalog.js"
 import { huntSpecies } from "../game/battle/catalog.js"
 
 export const params = new URLSearchParams(location.hash.slice(1))
@@ -6,17 +7,12 @@ export const tr = (zh, en) => (language ? en : zh)
 const words = {
   notebook: ["相伴小本子", "Our notebook"],
   spectate: ["观看交战", "Watch battle"],
-  lab: ["训练场", "Training ground"],
+  loadout: ["战前配装", "Loadout"],
+  editKit: ["调整配装", "Edit loadout"],
+  nextHunt: ["保存后从下一场狩猎生效。", "Changes apply to the next hunt."],
+  fullscreen: ["全屏", "Full screen"],
+  hud: ["界面", "HUD"],
   guide: ["魔物图鉴", "Field guide"],
-  presets: ["配装预设", "Saved kits"],
-  relics: ["潮印工坊 · 佩戴一枚", "Sigils · equip one"],
-  thunderhorn: ["鸣雷印", "Thunder sigil"],
-  mossshell: ["苔甲印", "Moss sigil"],
-  cloudwing: ["风翎印", "Plume sigil"],
-  lantern: ["荧潮印", "Lantern sigil"],
-  aurora: ["极光印", "Aurora sigil"],
-  foam: ["坚韧泡泡", "Dense foam"],
-  wind: ["踏雪", "Snow step"],
   stars: ["浮灯全灭的那一刻，我看见星星落进了水里。", "When the lanterns went out, the stars fell into the water."],
   whale: ["今天遇见一头会在夜空游泳的鲸鱼。", "A whale went swimming across the sky tonight."],
   part: ["看！这是我亲手带回的纪念品。", "Look what I brought back!"],
@@ -37,160 +33,38 @@ const words = {
   fishing: ["在河边摸了半小时鱼。", "Spent half an hour fishing by the river."],
   rescue: ["把迷路的小兽送回了巢里。", "Led a lost cub back to its nest."],
   nap: ["靠着树桩打了个盹。", "Napped against a stump."],
-  support: ["核心动作 II", "Core II"],
-  reserve: ["生存动作 II", "Defense II"],
-  link: ["被动 II", "Passive II"],
-  synergy: ["被动 III", "Passive III"],
-  none: ["空位", "Empty"],
-  shield: ["泡泡护盾", "Bubble guard"],
-  hide: ["深海潜行", "Submerge"],
-  armor: ["超级大肥鱼", "Giant form"],
-  rest: ["摆烂装死", "Play dead"],
-  spray: ["游射泡泡", "Bubble volley"],
-  refund: ["瞬闪回气", "Second wind"],
-  rhythm: ["连闪蓄势", "Dodge rhythm"],
-  reset: ["反击回转", "Quick reset"],
-  brace: ["蓄力减伤", "Brace"],
-  burst: ["碎盾增幅", "Shatter"],
-  crusher: ["重击破甲", "Crush"],
-  flow: ["游动回气", "Flow"],
-  chill: ["寒流三连", "Chill"],
-  range: ["远距增伤", "Long shot"],
-  patient: ["机会主义者", "Opportunist"],
-  breaker: ["破坏专家", "Part breaker"],
-  kite: ["灵活游斗", "Skirmisher"],
-  duelist: ["极限反击", "Duelist"],
-  surge: ["雷电爆发", "Discharge"],
-  fatigue: ["疲劳", "Exhausted"],
-  recharge: ["蓄电", "Recharging"],
-  wall: ["撞墙眩晕", "Wall stun"],
   cottage: ["大肥鱼的小屋", "Dafeiyu’s cottage"],
-  roomBond: ["相伴", "Bond"],
+  resting: ["大肥鱼躺在床上", "Dafeiyu is lying in bed"],
+  scrolling: ["大肥鱼趴在床上看手机", "Dafeiyu is looking at her phone in bed"],
+  computer: ["大肥鱼坐在电脑前打字", "Dafeiyu is typing on her laptop"],
   roomEnergy: ["体力", "Stamina"],
   roomTrip: ["远征中", "On expedition"],
-  worktable: ["整备台", "Workbench"],
+  worktable: ["整备台", "Workshop"],
   backToRoom: ["回到小屋", "Back to cottage"],
-  coins: ["金币", "Coins"],
-  style: ["战斗风格", "Temperament"],
-  bold: ["果敢", "Bold"],
-  careful: ["谨慎", "Cautious"],
   wardrobe: ["更衣箱", "Wardrobe"],
   maid: ["旅行裙", "Travel dress"],
   horn: ["金角披肩", "Thunderhorn mantle"],
   moss: ["苔花披风", "Moss cape"],
   plume: ["雾羽领", "Plume collar"],
-  pierce: ["角刃追击", "Horn riposte"],
-  gather: ["采集袋", "Forager’s pouch"],
-  feather: ["风翎护符", "Plume charm"],
-  ram: ["连续冲撞", "Chained rush"],
-  stagger: ["被撞飞", "Knocked back"],
   broken: ["部位破坏", "Part broken"],
-  sword: ["潮刃五式", "Five tide forms"],
-  charge: ["蓄潮斩", "Tide cleave"],
-  parry: ["架刀反切", "Parry riposte"],
-  thrust: ["伏身突刺", "Low thrust"],
-  vault: ["跃潮下劈", "Leaping cleave"],
-  quick: ["反手快斩", "Backhand cut"],
   journal: ["远征手记", "Field journal"],
-  workshop: ["整备", "Prepare"],
   album: ["旅途来信", "Postcards"],
   log: ["狩猎日志", "Hunt log"],
   dafeiyu: ["大肥鱼", "Dafeiyu"],
-  loadout: ["出猎模组", "Hunting kit"],
-  training: ["数值训练", "Training"],
-  forge: ["素材制作", "Crafting"],
   replay: ["战斗回放", "Recorded hunt"],
   back: ["收起", "Close"],
   rewind: ["从头看", "From start"],
-  evade: ["生存动作 I", "Defense I"],
-  finish: ["核心动作 I", "Core I"],
-  charm: ["被动 I", "Passive I"],
-  slip: ["短闪步", "Short dodge"],
-  retreat: ["退潮步", "Backwash"],
-  counter: ["闪后回身斩", "Dodge riposte"],
-  cannon: ["蓄泡炮", "Bubble cannon"],
-  hammer: ["鲸偶重槌", "Whale hammer"],
-  gills: ["潮汐鳃", "Tide gills"],
-  shell: ["护心贝", "Shell ward"],
-  vitality: ["体力", "Endurance"],
-  technique: ["招式威力", "Technique"],
-  dew: ["潮露", "Dew"],
   shards: ["鳞片", "Scales"],
-  won: ["讨伐成功", "Wyvern subdued"],
+  won: ["讨伐成功", "Hunt successful"],
   lost: ["撤回营地", "Retreated"],
-  blade: ["潮刃", "Tide blade"],
-  hurt: ["受击", "Hit taken"],
   encounter: ["初次交锋", "Encounter"],
-  sweep: ["翼尾横扫", "Tail sweep"],
-  breath: ["吐息", "Breath"],
-  dive: ["飞扑", "Dive"],
-  cheer: ["欢呼", "Victory"],
-  backswing: ["尾镰折返", "Return sweep"],
-  echo: ["余震", "Aftershock"],
-  recover: ["收招破绽", "Opening"],
-  roar: ["龙怒", "Enraged"],
-  down: ["失衡倒地", "Toppled"],
-  stalk: ["游猎", "Stalking"],
+  roar: ["二阶段 · 雷角觉醒", "Phase II · Awakening"],
 }
 export const photoTitles = {
   part: ["破坏", "Break"],
   summit: ["首胜", "First win"],
   stars: ["星雨", "Stars"],
   whale: ["夜鲸", "Whale"],
-}
-export const hints = {
-  charge: ["单独装备蓄潮斩，抓住破绽蓄力重击。", "Commit to a heavy charged cleave in openings."],
-  thrust: ["伏身前冲，刺向破绽。", "Close the gap with a low thrust."],
-  vault: ["腾空躲避飞扑，落地重击。", "Leap over a dive and strike on landing."],
-  quick: ["贴身快斩，收招时可接闪避。", "Fast close cuts can cancel into a dodge."],
-  thunderhorn: ["每级反击伤害 +3", "Counter damage +3 per level"],
-  mossshell: ["每级生命上限 +8", "Max HP +8 per level"],
-  cloudwing: ["每级体力上限 +7", "Max stamina +7 per level"],
-  lantern: ["每级部位伤害 +15%", "Part damage +15% per level"],
-  aurora: ["每级破绽伤害 +5%", "Opening damage +5% per level"],
-  foam: ["护盾吸收量从 28 提升到 48。", "Shields absorb 48 damage instead of 28."],
-  wind: ["闪避无敌延长 0.12 秒。", "Extend dodge invulnerability by 0.12 s."],
-  none: ["按顺序尝试已装备动作。", "Equipped actions are tried in order."],
-  spray: ["边移动边发射小水泡。", "Move and fire a stream of bubbles."],
-  shield: ["抵挡 28 点伤害，护盾破碎时抵抗打断。", "Absorb 28 damage and prevent stagger on break."],
-  hide: ["潜入深水重新选位，规避 0.72 秒。", "Reposition underwater for 0.72 s."],
-  armor: ["近身变大，3.5 秒内抗打断，移动减速 30%。", "Resist interruption for 3.5 s at 30% less speed."],
-  rest: ["缺体力时趁安全趴下回气。", "Rest to regain stamina when safe."],
-  refund: ["出招前 0.2 秒内闪避成功，恢复 16 体力。", "A perfect dodge within 0.2 s restores 16 stamina."],
-  rhythm: ["每次连续闪避使反击伤害 +4，最多 +16。", "Consecutive dodges add 4 counter damage each, up to 16."],
-  reset: ["反击命中立即刷新闪避。", "Ripostes reset dodge cooldowns."],
-  brace: ["蓄力、举槌和蓄泡时减伤 45%。", "Take 45% less damage during heavy attacks."],
-  burst: ["护盾破碎强化下一击 60%。", "A broken shield boosts the next hit by 60%."],
-  crusher: ["重击对部位的伤害提高 80%。", "Heavy attacks deal 80% more part damage."],
-  flow: ["游动时按移动距离恢复体力。", "Recover stamina as you move."],
-  chill: ["连续三击使魔物减速 28%，持续 2 秒。", "Every third hit slows the monster 28% for 2 s."],
-  range: ["距离越远伤害越高，最多 +40%。", "Distance adds up to 40% damage."],
-  patient: ["退到安全距离，只在破绽和闪后抢攻。", "Keep clear until a recovery or a dodge."],
-  breaker: ["优先重击未破坏部位，部位伤害 +65%。", "Favor heavy strikes and deal 65% more part damage."],
-  kite: ["侧移游斗，远程优先拉开距离。", "Strafe and maintain distance with ranged moves."],
-  duelist: ["近身等到最后一刻闪避，主动争取反击。", "Bait an attack at close range and dodge late."],
-  bold: ["看见近身机会就起手蓄力。", "Commit to a close opening immediately."],
-  careful: ["多留一步闪避的体力，等魔物收招再出重手。", "Reserve stamina for a dodge and wait for a recovery."],
-  pierce: [
-    "用断角磨出的刃口，闪后反击和突刺额外造成 18 点基础伤害。",
-    "A horn edge adds 18 base damage to ripostes and thrusts.",
-  ],
-  gather: ["每趟额外装回一枚鳞片。", "Bring home one extra scale per hunt."],
-  feather: ["加快体力恢复 55%。", "Recover stamina 55% faster."],
-  sword: [
-    "中距离突刺接敌，近身快斩；遇尾扫架刀，遇飞扑跃斩，破绽够长时蓄力。",
-    "Thrust to close, cut in melee, parry sweeps, leap at dives and charge in openings.",
-  ],
-  slip: ["压低身形穿过尾扫，绕到怪物身后。", "Slip through the tail sweep and emerge behind the monster."],
-  retreat: ["迎着怪物向后滑出一段距离，避开折返尾镰。", "Hop backward, beyond the reach of a returning tail."],
-  counter: [
-    "闪避后贴身回切，连续命中雷角可折断角尖。",
-    "Cut back after a dodge. Repeated counters can break the horn.",
-  ],
-  cannon: ["抱紧鲸偶蓄泡，向锁定的方向发射。", "Charge the plush and fire down the locked bearing."],
-  hammer: ["举起鲸偶砸在落点，击中收招中的魔物可令它倒地。", "Slam the plush into a recovering monster to topple it."],
-  gills: ["体力恢复加快 35%，更容易接上追击。", "Recover stamina 35% faster to sustain skill chains."],
-  shell: ["受到的伤害降低 30%。", "Take 30% less damage."],
 }
 export const roadsideNotes = {
   bridge: [
@@ -210,29 +84,13 @@ export const roadsideNotes = {
     "I nearly had to look for my kerchief below the clouds. Luckily it caught the other end.",
   ],
 }
-export const legacyFindings = [
-  [
-    "她翻过灰棘龙守着的旧灯座，发现两道月牙形割痕一路伸向镜潮暗礁。",
-    "Beyond Ashspine’s abandoned tide beacon, twin crescent cuts led out to Mirror Reef.",
-  ],
-  [
-    "礁石上的灯芯还在，铜线上却缠着紫色羽毛。大肥鱼把下一站圈在了鸣雷高崖。",
-    "The reef beacon still had its wick. A violet feather on its wire pointed to Thunder Bluff.",
-  ],
-  [
-    "高崖上的雷翼终于平息。三座引潮灯依次亮起，大肥鱼沿着灯光找到了回家的海路。",
-    "The storm fell quiet. One by one the three tide beacons lit the sea lane home.",
-  ],
-]
 export const findings = [
   [
     "山口终于安静了。她把通往苇灯湿地的小路描进了地图。",
     "The pass fell quiet. She pencilled in the trail to Reedlight Marsh.",
   ],
   ["晨雾散开，一根蓝羽指向最后的云栖山脊。", "The morning mist lifted. A blue feather pointed to Cloudrest Ridge."],
-  ["山脊那边，海面上亮起一排浮灯。", "Lanterns shine on the sea beyond the ridge."],
-  ["潮水退去，露出一条通往北方的冰路。", "The ebb reveals an ice road to the north."],
-  ["雪隼沿着极光，领我找到了回家的方向。", "The falcon showed me the way home under the northern lights."],
+  ["越过山脊，海面上的浮灯照亮了回家的路。", "Beyond the ridge, floating lights marked the way home."],
 ]
 export const notes = [
   [
@@ -251,21 +109,18 @@ export const notes = [
     ["山脊的风把我们俩都梳得很漂亮。", "The ridge wind styled both our feathers."],
   ],
 ]
-export const word = (id) => words[id]?.[language] ?? id
+export const word = (id) => words[id]?.[language] ?? skills[id]?.name ?? names[id] ?? id
 export const secs = (t) =>
   Math.floor(Math.max(0, t) / 60) + ":" + String(Math.max(0, Math.floor(t)) % 60).padStart(2, "0")
-export function relicName(id, rank) {
-  return word(id) + " Lv." + rank
-}
 export function momentName(e, target) {
-  if (e.phase) return word(e.phase)
-  if (e.dodge) return (e.perfect ? tr("完美闪避", "Perfect dodge") : tr("闪避", "Dodge")) + " ×" + e.dodge
-  if (e.miss) return word(e.miss) + tr("打空", " missed")
-  if (e.guard) return word(e.guard)
-  if (e.part) return tr("破坏 · ", "Broke · ") + huntSpecies[target].part[language]
-  if (e.fallen) return word(e.move) + tr(" · 倒下", " · Fell")
-  if (e.interrupted) return word(e.move) + tr("打断", " interrupted ") + word(e.interrupted)
-  if (e.hit === "hurt" && e.damage >= 20) return word(e.move) + tr(" · 重伤", " · Heavy hit")
-  if (e.hit === "hurt") return word(e.move) + tr("命中", " connected")
-  return word(e.hit)
+  if (e.type === "dodge") return tr("闪避 · ", "Dodge · ") + word(e.attack)
+  if (e.type === "block") return tr("格挡 · ", "Block · ") + word(e.key)
+  if (e.type === "proc") return word(e.trigger) + " → " + word(e.key)
+  if (e.type === "fizzle") return tr("破角 · 回雷失效", "Broken horn · Discharge failed")
+  if (e.launch) return word(e.key) + tr(" · 击飞", " · Launched")
+  if (e.type === "phase") return word("roar")
+  if (e.type === "break") return tr("破坏 · ", "Broke · ") + huntSpecies[target].part[language]
+  if (e.interrupted) return word(e.key) + tr("打断", " interrupted ") + word(e.interrupted)
+  if (e.type === "wound") return word(e.key) + tr(" · 重伤", " · Heavy hit")
+  return word(e.key)
 }

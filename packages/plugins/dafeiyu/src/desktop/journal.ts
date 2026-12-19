@@ -94,6 +94,8 @@ export function createHuntJournal(
     notebook.connect(journal)
     if (win.isVisible()) journal.postMessage(page)
   })
+  // Background throttling is off for expedition cues, so notify the room explicitly.
+  win.on("hide", () => journal?.postMessage("journal-hide"))
   win.on("close", (event) => {
     if (pet.isDestroyed()) return
     event.preventDefault()

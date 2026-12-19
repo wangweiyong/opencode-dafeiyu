@@ -24,15 +24,3 @@ export function packLetter(camp, hunt) {
   const date = Math.round(hunt.started + (hunt.battleAt - hunt.started) * (0.4 + 0.45 * Math.random()))
   return { id: hunt.id, date, version: hunt.version, target: hunt.target, file, scene }
 }
-
-export function historicLetters(entry) {
-  const species = recordedSpecies(entry)
-  if (!hasPostcards(species)) return []
-  return entry.photos.map((p, i) => ({
-    id: entry.id + "/" + i,
-    date: entry.date,
-    version: entry.version,
-    target: entry.target,
-    file: species.id + "-" + p.scene,
-  }))
-}

@@ -1,7 +1,4 @@
 import { huntSpecies } from "../game/battle/catalog.js"
-import { newCamp } from "../game/expedition/camp.js"
-import { recordHunt } from "../game/expedition/departure.js"
-import { recordedFrame } from "../game/replay/frames.js"
 import { HuntArt } from "./field.js"
 import { beastSequence, beastSignatures, drawBeastStudy } from "./study.js"
 
@@ -28,8 +25,7 @@ const names = {
   windup: "前摇",
   active: "出招",
 }
-const specials = ["连环冲撞", "折返扇扫", "振翅俯冲", "吐息追扫", "二连俯冲"]
-const hunts = new Map()
+const specials = ["连环冲撞", "折返扫尾", "振翅俯冲"]
 let target,
   art,
   mode,
@@ -44,22 +40,10 @@ function actionName(k) {
 }
 function chooseMove(key) {
   mode = key
-  const duel = key === "replay"
-  if (duel && !hunts.has(target)) {
-    const camp = newCamp()
-    camp.target = target
-    camp.gear.evade = "slip"
-    camp.vitality = 12
-    camp.technique = 6
-    hunts.set(target, recordHunt(camp, Date.now()))
-  }
-  el("broken").disabled = duel
-  el("broken").parentElement.hidden = duel
-  sequence = duel ? [] : beastSequence(target, mode, el("broken").checked)
-  length = duel ? hunts.get(target).duration : sequence.reduce((v, p) => v + p[1], 0)
+  sequence = beastSequence(target, mode)
+  length = sequence.reduce((v, p) => v + p[1], 0)
   el("bar").max = length
   for (const b of el("moves").children) b.classList.toggle("on", b.dataset.key === key)
-  el("replay").classList.toggle("on", duel)
   seconds = 0
   then = performance.now()
   paint()
@@ -67,36 +51,9 @@ function chooseMove(key) {
 function paint() {
   if (!art) return
   const cv = el("screen")
-  if (mode === "replay") {
-    const hunt = hunts.get(target),
-      f = recordedFrame(hunt, seconds)
-    art.draw(cv, f)
-    el("stage").textContent =
-      seconds === length
-        ? hunt.result === "won"
-          ? "讨伐成功"
-          : "撤回营地"
-        : [names[f.boss.stage], ["active", "windup"].includes(f.boss.stage) ? names[f.boss.move] : null]
-            .filter(Boolean)
-            .join(" · ")
-    el("life").textContent =
-      "大肥鱼　" +
-      f.fish.hp +
-      " / " +
-      hunt.hp +
-      "　　　" +
-      huntSpecies[target].name[0] +
-      "　" +
-      f.boss.hp +
-      " / " +
-      hunt.bossHp +
-      (f.boss.broken ? "　部位已破坏" : "")
-  } else {
-    el("life").textContent = ""
-    el("stage").textContent = actionName(
-      drawBeastStudy(cv, art.beast, art.field, target, sequence, seconds, el("broken").checked),
-    )
-  }
+  el("stage").textContent = actionName(
+    drawBeastStudy(cv, art.beast, art.field, target, sequence, seconds, el("broken").checked),
+  )
   el("read").textContent = seconds.toFixed(2) + " / " + length.toFixed(2) + " s"
   el("bar").value = seconds
 }
@@ -107,14 +64,13 @@ async function select(i) {
   el("life").textContent = ""
   el("broken").checked = false
   el("moves").replaceChildren()
-  el("replay").disabled = true
   for (const [j, b] of [...el("species").children].entries()) b.classList.toggle("on", i === j)
   const s = huntSpecies[i]
   el("name").textContent = s.name[0]
   el("place").textContent = s.place[0] + "　 /　" + s.name[1]
   el("part").textContent = "可破坏　" + s.part[0]
   el("clue").textContent = s.clue[0]
-  const a = new HuntArt(i, true)
+  const a = new HuntArt(i)
   await a.ready
   if (target !== i) return
   art = a
@@ -143,7 +99,6 @@ async function select(i) {
     }
     el("moves").append(b)
   }
-  el("replay").disabled = false
   chooseMove(signature)
 }
 for (const [i, s] of huntSpecies.entries()) {
@@ -166,10 +121,6 @@ function seek(t) {
   paint()
 }
 el("broken").onchange = () => chooseMove(mode)
-el("replay").onclick = () => {
-  chooseMove("replay")
-  toggle(true)
-}
 el("bar").oninput = (e) => seek(+e.target.value)
 el("play").onclick = () => toggle(!playing)
 el("next").onclick = () => seek(seconds + 1 / 30)
@@ -190,5 +141,5 @@ function update(now) {
   then = now
   requestAnimationFrame(update)
 }
-select(3)
+select(0)
 requestAnimationFrame(update)

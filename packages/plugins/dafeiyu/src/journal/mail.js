@@ -1,7 +1,7 @@
 import { drawNightCard } from "../art/night.js"
 import { recordedSpecies } from "../game/battle/catalog.js"
 import { byId, button, task, element } from "./dom.js"
-import { tr, word, language, roadsideNotes, notes, relicName, secs } from "./words.js"
+import { tr, word, language, roadsideNotes, notes, secs } from "./words.js"
 
 export function createMail(state, update, openReplay) {
   function canReadMail() {
@@ -18,6 +18,7 @@ export function createMail(state, update, openReplay) {
     if (state.page !== "album") return
     const inbox = await state.ledger.inbox(canReadMail())
     const letters = inbox.result
+      .filter((p) => !p.file || !recordedSpecies(p).archived)
       .filter((p) => !state.albumHunt || p.hunt === state.albumHunt)
       .sort((a, b) => b.date - a.date)
     await update(inbox)
@@ -79,8 +80,7 @@ export function createMail(state, update, openReplay) {
                   .map(word)
                   .join(" / ")
               : ""
-            if (letter.level) byId("print-gear").textContent += " / " + relicName(letter.relic, letter.level)
-            byId("print-play").hidden = !letter.hunt || letter.at == null
+            byId("print-play").hidden = species.archived || !letter.hunt || letter.at == null
             if (letter.at != null && letter.hunt) {
               byId("print-play").textContent = tr("回到这一刻", "Replay moment") + " · " + secs(letter.at)
               byId("print-play").onclick = () => task(() => openReplay(letter.hunt, Math.max(0, letter.at - 1.5)))

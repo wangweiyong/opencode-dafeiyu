@@ -3,7 +3,6 @@
   --scene: min(max(100vw, 150dvh), 136vw);
   --gutter: 2.35em;
   --rim: #b8d9ffce;
-  --shadow: #081635;
   isolation: isolate;
   position: relative;
   height: 100dvh;
@@ -48,14 +47,6 @@
   top: 50%;
   translate: -50% -50%;
   container-type: inline-size;
-  box-shadow: 0 0 32px #020817a6;
-}
-.room-world::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 38% 50%, transparent 28%, #020a1d30 73%, #0208154d);
-  pointer-events: none;
 }
 .rain {
   position: absolute;
@@ -138,32 +129,119 @@
   width: 8%;
   height: 8%;
 }
-#cottage #room-pet {
+#room-pet {
   position: absolute;
-  left: 36%;
-  top: 51.5%;
-  translate: -50% -50%;
-  width: 21%;
-  aspect-ratio: 651 / 604;
-  background: url("./pet-sprites/bedtime.webp") 0 0 / 200% 200% no-repeat;
-  border-radius: 45%;
-  filter: brightness(0.92) drop-shadow(0.28cqw 0.62cqw 0.46cqw #06173387);
-  transform-origin: 60% 75%;
-  animation: resting 3.8s ease-in-out infinite alternate;
+  inset: 0;
+  pointer-events: none;
 }
-#cottage #room-pet[data-outfit="horn"] {
-  background-position: 100% 0;
+/* Each row holds eight frames. */
+.room-sprite {
+  position: absolute;
+  background-repeat: no-repeat;
 }
-#cottage #room-pet[data-outfit="moss"] {
-  background-position: 0 100%;
+[data-activity="resting"] .room-sprite,
+[data-activity="computer"] .room-sprite {
+  background-size: 800% calc(var(--rows) * 100%);
+  animation:
+    cottage-column var(--row) steps(8) infinite,
+    cottage-row calc(var(--rows) * var(--row)) steps(var(--rows)) infinite;
 }
-#cottage #room-pet[data-outfit="plume"] {
-  background-position: 100% 100%;
-}
-@keyframes resting {
+@keyframes cottage-column {
   to {
-    scale: 1.003 1.012;
+    background-position-x: calc(800% / 7);
   }
+}
+@keyframes cottage-row {
+  to {
+    background-position-y: calc(100% * var(--rows) / (var(--rows) - 1));
+  }
+}
+[data-activity="resting"] .room-sprite {
+  --rows: 4;
+  --row: 960ms;
+  left: 22.95%;
+  top: 35%;
+  width: 24%;
+  aspect-ratio: 368 / 386;
+  background-image: url("./pet-sprites/bedtime.webp");
+}
+[data-activity="scrolling"] .room-sprite {
+  left: 19.5%;
+  top: 39%;
+  width: 28.125%;
+  aspect-ratio: 432 / 360;
+  background-image: url("./pet-sprites/room-phone.webp");
+  background-size: 800% 100%;
+  animation: phone-tail 2.4s steps(7) infinite alternate;
+}
+@keyframes phone-tail {
+  0%,
+  35% {
+    background-position-x: 0%;
+  }
+  65%,
+  100% {
+    background-position-x: 100%;
+  }
+}
+/* Leave the painted phone dark at rest and cover it when held. */
+[data-activity="resting"] .phone-light,
+[data-activity="scrolling"] .phone-light {
+  display: none;
+}
+[data-activity="scrolling"] #room-pet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./pet-sprites/rainy-bedroom.webp") -7cqw 0 / cover;
+  mask-image: radial-gradient(circle at 26% 68%, black 3cqw, transparent 5.5cqw);
+}
+
+[data-activity="computer"] .room-sprite {
+  --rows: 8;
+  --row: calc(8s / 15);
+  left: 73.16%;
+  top: 28.15%;
+  width: 6.9%;
+  aspect-ratio: 106 / 110;
+  background-image: url("./pet-sprites/room-typing.webp");
+}
+[data-activity="computer"] #room-pet::before {
+  content: "";
+  position: absolute;
+  left: 57.4%;
+  top: 12%;
+  width: 25.52%;
+  aspect-ratio: 392 / 728;
+  background: url("./pet-sprites/room-laptop.webp") center / contain no-repeat;
+}
+[data-activity="computer"] .room-world::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 6% 10% at 70.6% 13%, #fffaca, #ffb452af 60%, transparent),
+    radial-gradient(ellipse 22% 32% at 67% 19%, #ffad60da, transparent);
+  mix-blend-mode: screen;
+}
+[data-activity="computer"] .desk-screens {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.desk-screens,
+#desk-light {
+  display: none;
+}
+[data-activity="computer"] #desk-light {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 33.3333%;
+  mix-blend-mode: screen;
 }
 
 #cottage .glass {
@@ -196,14 +274,46 @@
   top: 2.85em;
   left: var(--gutter);
 }
+#cottage #guide-entry {
+  position: absolute;
+  right: var(--gutter);
+  top: 3.45em;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0 2em 0 1.5em;
+  height: 4.9em;
+  font-size: inherit;
+  border-radius: 3em;
+  color: #ffe6a2;
+}
+#guide-entry span {
+  font-size: 1.72em;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+#guide-entry svg {
+  width: 2.8em;
+  height: 2.8em;
+}
+#cottage #guide-entry:hover {
+  border-color: #ffeaac;
+  background: #30476a;
+}
+@media (max-width: 495px) {
+  #cottage #guide-entry {
+    top: 10.2em;
+    padding: 0 1.45em;
+  }
+}
 #cottage .vitals {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr 1.12fr;
+  grid-template-columns: 1fr max-content;
   gap: 1.3em;
   align-items: center;
   height: 6.1em;
-  width: 45.8em;
+  width: 34em;
   padding: 0 1.9em 0 8.6em;
   border-radius: 4em;
 }
@@ -233,7 +343,7 @@
 }
 #cottage .portrait {
   position: absolute;
-  top: 45%;
+  top: 50%;
   left: -0.5em;
   translate: 0 -50%;
   width: 8em;
@@ -269,20 +379,6 @@
   left: -7%;
   width: 1.8em;
 }
-#room-level {
-  position: absolute;
-  left: 50%;
-  bottom: -12%;
-  translate: -50%;
-  width: max-content;
-  padding: 0.04em 0.8em 0.13em;
-  background: linear-gradient(#506b97, #213962);
-  font-weight: 700;
-  font-size: 1.16em;
-  border: 0.12em solid #c3dafe;
-  border-radius: 1em;
-  box-shadow: 0 0.16em 0.4em var(--shadow);
-}
 .gauge {
   display: grid;
   grid-template-rows: auto 1.77em;
@@ -302,9 +398,6 @@
 .gauge svg {
   width: 1.23em;
   height: 1.23em;
-  filter: drop-shadow(0 0 0.26em #26c9fa9c);
-}
-.stamina svg {
   filter: drop-shadow(0 0 0.24em #d5ff68b8);
 }
 .gauge progress,
@@ -332,12 +425,6 @@
 }
 .gauge progress::-webkit-progress-value {
   border-radius: 1.5em;
-  background: linear-gradient(0deg, #ffffff5c, transparent 50%, #fff9), linear-gradient(90deg, #6d9cfb, #5deedc);
-  box-shadow:
-    inset 0 0 0.24em 0.06em #c3ffff,
-    0 0 0.65em #61e4ff;
-}
-.stamina progress::-webkit-progress-value {
   background:
     linear-gradient(0deg, #fff9, transparent 55%, #ffffff96), linear-gradient(90deg, #8cde9e, #fbf087, #ffca5b);
   box-shadow:
@@ -484,7 +571,7 @@
     --scene: 159vw;
   }
   #cottage .vitals {
-    width: calc(100vw - 3.6em);
+    width: min(34em, 100vw - 3.6em);
     gap: 0.95em;
     padding: 0 1.6em 0 8em;
   }
@@ -497,9 +584,10 @@
   .room-clock time {
     font-size: 1.76em;
   }
-  #cottage #room-pet {
-    width: 23%;
-    top: 54%;
+  /* The center of the envelope is just outside the crop on narrow phones. */
+  #cottage .room-object[data-page="album"] {
+    left: 79%;
+    width: 10%;
   }
 }
 @media (min-aspect-ratio: 21/9) {

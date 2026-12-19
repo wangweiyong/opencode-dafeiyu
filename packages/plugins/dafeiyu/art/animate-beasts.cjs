@@ -1,64 +1,20 @@
-// Pose library for the five field bosses. Run with node art/animate-beasts.cjs.
-// Keep editable region attachments in the first three rigs, author the new atlases here.
+// Pose library for the field bosses. Run with node art/animate-beasts.cjs.
 const fs = require("node:fs")
 const path = require("node:path")
 const root = path.resolve(__dirname, "../assets/monster-rig")
-const ids = ["thunderhorn","mossshell","cloudwing","lantern","aurora"]
-const regions = ["torso","head","tail","fore","hind","trophy"]
-const sheets = {
-  lantern:[[32,89,463,321],[523,72,484,360],[1031,159,483,192],[45,527,354,467],[568,524,336,477],[1063,525,448,447]],
-  aurora:[[12,133,472,232],[523,10,419,437],[981,97,548,277],[39,480,312,471],[492,480,328,494],[889,447,635,525]]
-}
+const ids = ["thunderhorn","mossshell","cloudwing"]
 const read = id => JSON.parse(fs.readFileSync(path.join(root,id+".json"),"utf8"))
 const rad = Math.PI/180
 const round = n => Math.round(n*10000)/10000
 
-function rigFor(id) {
-  const bird = id==="aurora"
-  const rig=read(sheets[id] ? bird ? "cloudwing" : "mossshell" : id)
-  rig.animations={}
-  const bones=rig.bones
-  const bone = name => bones.find(b=>b.name===name)
-  const skin=rig.skins[0].attachments
-  if (sheets[id]) {
-    const cells=sheets[id]
-    fs.writeFileSync(path.join(root,id+".atlas"),id+".png\nsize:1536,1024\nfilter:Linear,Linear\n"+regions.map((n,i)=>n+"\nbounds:"+cells[i].join(",")+"\n").join(""))
-    const layout=bird ? {
-      torso:[104,0,0], head:[62,-13,7],tail:[84,35,1],fore:[31,-5,-18],hind:[32,2,-17],trophy:[105,38,28]
-    } : {
-      torso:[96,0,0],head:[78,-21,6],tail:[80,34,2],fore:[32,-5,-16],hind:[31,0,-16],trophy:[48,16,13]
-    }
-    bone("chest").y=bird?51:47
-    Object.assign(bone("neck"),{x:-29,y:bird?13:7})
-    if(!bird)Object.assign(bone("trophy"),{x:65,y:0})
-    for(const b of bones) if(/fore|hind/i.test(b.name)) b.y=-7
-    for(const slot of rig.slots){
-      const name=slot.attachment
-      const [width,x,y]=layout[name]
-      const [, ,w,h]=cells[regions.indexOf(name)]
-      const size=slot.name.startsWith("far-") ? .94 : 1
-      Object.assign(skin[slot.name][name],{width:width*size,height:width*size*h/w,x,y})
-    }
-  }
-  if ((id==="cloudwing"||bird)&&!bone("farWing")){
-    bones.push({name:"farWing",parent:"chest",x:-9,y:12})
-    rig.slots.unshift({name:"far-wing",bone:"farWing",attachment:"trophy",color:"a2adcaff"})
-    const wing=skin.crest.trophy
-    skin["far-wing"]={trophy:{...wing,width:wing.width*.93,height:wing.height*.93}}
-  }
-  bone("farFore").x = -14
-  bone("farHind").x = 16
-  return rig
-}
-
 function animate(id){
-  const rig=rigFor(id)
-  const wing=id==="cloudwing"||id==="aurora", ice=id==="aurora", stag=id==="thunderhorn"
-  const moss=id==="mossshell", fin=id==="lantern"
+  const rig=read(id)
+  rig.animations={}
+  const wing=id==="cloudwing", stag=id==="thunderhorn", moss=id==="mossshell"
   const bone = name=>rig.bones.find(b=>b.name===name)
   const chestY=bone("chest").y
   const clips=rig.animations
-  // [time, chest x, height change, pitch, neck, tail, horn/wing/fin, front leg, rear leg, lift]
+  // [time, chest x, height change, pitch, neck, tail, horn/wing/crest, front leg, rear leg, lift]
   function clip(name,poses) {
     const bones={}
     const put=(key,kind,frame)=>((bones[key]??={})[kind]??=[]).push(frame)
@@ -69,16 +25,19 @@ function animate(id){
       move("chest",x,y)
       rotate("chest",pitch)
       rotate("neck",neck)
-      rotate("tail",tail)
-      rotate("trophy",crest)
+      // The curled tail points back over the shell. Uncoil it away from the body.
+      rotate("tail",moss ? -tail*.67 : tail)
+      rotate("trophy",moss ? -crest*.28 : crest)
       if(wing)rotate("farWing",crest*.83+17)
       // Move the shoulder socket in chest space so planted toes do not bob through the ground.
-      for(const [leg,angle] of [["fore",fore],["hind",hind],["farFore",farFore],["farHind",farHind]]){
+      const legs=[["fore",fore],["hind",hind],["farFore",farFore],["farHind",farHind]]
+      if(id==="cloudwing") legs.push(["middle",hind*.7],["farMiddle",fore*.7])
+      for(const [leg,angle] of legs){
         const b=bone(leg)
         const slot=rig.slots.find(s=>s.bone===leg)
         const r=rig.skins[0].attachments[slot.name][slot.attachment]
         const far=leg.startsWith("far")
-        const toeX=r.x-(ice||fin?5:0),toeY=r.y-r.height*.49
+        const toeX=r.x,toeY=r.y-r.height*.49
         const a=angle*rad
         const q=pitch*rad
         const toeHeight=chestY+y+b.x*Math.sin(q)+b.y*Math.cos(q)+toeX*Math.sin(a)+toeY*Math.cos(a)
@@ -89,12 +48,12 @@ function animate(id){
     }
     clips[name]={bones}
   }
-  const fold=wing?(ice?-25:-35):0
+  const fold=wing?-9:0
   const rest=[0,0,0,0,0,0,fold,0,0]
   const end=[1,...rest.slice(1)]
   const cycle=(n,fn)=>Array.from({length:n+1},(_,j)=>fn(j/n,j/n*2*Math.PI))
-  clip("idle",cycle(20,(t,a)=>[t,0,(1-Math.cos(a))*(moss?1:1.6),Math.sin(a)*1.8,-Math.sin(a+.25)*4,Math.sin(a)*(fin?16:9),fold+Math.sin(a)*(stag?1:6),0,0]))
-  const step=moss?21:ice?32:28
+  clip("idle",cycle(20,(t,a)=>[t,0,(1-Math.cos(a))*(moss?1:1.6),Math.sin(a)*1.8,-Math.sin(a+.25)*4,Math.sin(a)*9,fold+Math.sin(a)*(stag?1:6),0,0]))
+  const step=moss?21:28
   clip("walk",cycle(24,(t,a)=>{
     const s=Math.sin(a)*step,h=Math.sin(a+.65)*step
     return [t,0,2*Math.sin(2*a),3*Math.sin(a),-5*Math.sin(2*a),12*Math.sin(a+.8),fold+Math.sin(a-.3)*(wing?9:3),s,-h,0,-s,h]
@@ -107,10 +66,10 @@ function animate(id){
   clip("defeat",[rest,[.16,6,4,-7,-11,21,fold,-14,27],collapsed,[.44,4,collapsed[2]+3,5,14,1,fold,-41,42],
     [.64,...collapsed.slice(1)],[1,...collapsed.slice(1)]])
   clip("hit",[[0,0,0,0,0,0,0,0,0],[.22,5,-2,-4,-12,12,wing?14:5,0,0],[.62,1,1,2,5,-4,-3,0,0],[1,0,0,0,0,0,0,0,0]])
-  const coil=[1,7,-6,-7,-13,fin?67:moss?51:35,wing?-18:fin?36:18,14,-13]
+  const coil=[1,7,-6,-7,-13,moss?51:35,wing?-18:18,14,-13]
   const swept=[1,-6,-6,9,8,-27,wing?-48:-23,-23,28]
   clip("windup-sweep",[rest,[.35,-3,1,4,7,-18,fold,0,6],[.85,6,-6,-6,-10,coil[5]-6,coil[6],12,-14],coil])
-  clip("sweep",[[0,...coil.slice(1)],[.33,1,1,6,16,fin?92:68,wing?-1:40,7,-33],
+  clip("sweep",[[0,...coil.slice(1)],[.33,1,1,6,16,68,wing?-1:40,7,-33],
     [.67,-7,-2,13,-13,-13,wing?-44:-26,-31,16],swept])
   if(moss)clip("backswing",[[0,...swept.slice(1)],[.46,-5,-8,9,12,-33,-33,-24,25],
     [.72,7,0,-13,-11,72,25,15,-33],[1,-6,-6,9,8,-27,-23,-23,28]])
@@ -131,13 +90,13 @@ function animate(id){
     openings.ram=brace
     openings.surge=brace
   }else{
-    const inhale=[1,5,4,-7,-19,fin?37:18,wing?11:8,-12,8]
+    const inhale=[1,5,4,-7,-19,18,wing?11:8,-12,8]
     const exhale=[1,-6,-4,4,4,-6,wing?-23:-12,-9,11]
     clip("windup-breath",[rest,[.32,-3,-4,6,9,-6,fold,12,7],[.75,4,3,-5,-15,19,wing?7:5,-7,8],inhale])
     clip("breath",[[0,...inhale.slice(1)],[.13,-9,-7,7,9,1,fold,-20,19],
       [.35,-3,-2,4,3,-14,wing?-18:-18,-6,12],[.57,-6,-5,5,7,0,fold,-12,16],[.76,-4,-4,5,4,-5,fold,-9,12],exhale])
     openings.breath=exhale
-    const height=ice?52:wing?46:26
+    const height=wing?34:26
     const apex=[1,0,0,19,15,24,wing?-17:11,-35,31,height*.18]
     const land=[1,-4,-5,5,12,6,wing?-22:3,-12,18]
     clip("windup-dive",[rest,[.19,3,-9,4,7,17,wing?27:4,14,-13],
